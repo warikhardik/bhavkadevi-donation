@@ -34,15 +34,15 @@ function toggleLanguage() {
     // Update HTML language
     document.documentElement.lang = currentLanguage;
 
-    // Update temporary receipt download button
-if (typeof showTemporaryReceiptButton === "function") {
-    const receiptButton = document.getElementById(
-        "temporaryReceiptButton"
-    );
+ // Update temporary receipt download button
+const receiptButton = document.getElementById(
+    "temporaryReceiptButton"
+);
 
-    if (receiptButton) {
-        showTemporaryReceiptButton();
-    }
+if (receiptButton) {
+    receiptButton.textContent = currentLanguage === "mr"
+        ? "📄 तात्पुरती देणगी पोचपावती डाउनलोड करा"
+        : "📄 Download Temporary Donation Receipt";
 }
 }
 
