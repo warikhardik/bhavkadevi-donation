@@ -187,6 +187,7 @@ function showMessage(message, type) {
 // TEMPORARY RECEIPT DOWNLOAD BUTTON
 // ==========================================
 
+
 function showTemporaryReceiptButton() {
 
     let receiptButton = document.getElementById(
@@ -213,8 +214,12 @@ function showTemporaryReceiptButton() {
         );
     }
 
-    receiptButton.textContent =
-        "📄 Download Temporary Receipt";
+    const isMarathi =
+        document.documentElement.lang === "mr";
+
+    receiptButton.textContent = isMarathi
+        ? "📄 तात्पुरती पावती डाउनलोड करा"
+        : "📄 Download Temporary Receipt";
 
     receiptButton.onclick = openTemporaryReceipt;
 }
