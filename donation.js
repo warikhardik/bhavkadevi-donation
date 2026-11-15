@@ -218,8 +218,8 @@ function showTemporaryReceiptButton() {
         document.documentElement.lang === "mr";
 
     receiptButton.textContent = isMarathi
-        ? "📄 तात्पुरती पावती डाउनलोड करा"
-        : "📄 Download Temporary Receipt";
+        ? "📄 तात्पुरती देणगी पोचपावती डाउनलोड करा"
+        : "📄 Download Temporary Donation Receipt";
 
     receiptButton.onclick = openTemporaryReceipt;
 }
