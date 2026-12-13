@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14243b">
+  <title>Committee Login | Bhavkadevi Temple</title>
+  <link rel="stylesheet" href="./committee-login.css">
+</head>
+<body>
+
+  <main class="login-wrapper">
+    <section class="login-card">
+
+      <div class="brand-icon">🛕</div>
+      <p class="eyebrow">BHAVKADEVI TEMPLE</p>
+      <h1>Committee Portal</h1>
+      <p class="subtitle">Secure access for authorised committee members</p>
+
+      <form id="loginForm">
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          placeholder="Enter your registered email"
+          autocomplete="username"
+          required
+        >
+
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          required
+        >
+
+        <button type="submit" id="loginButton" class="primary-button">
+          Sign In
+        </button>
+      </form>
+
+      <button type="button" id="forgotPassword" class="text-button">
+        Forgot password?
+      </button>
+
+      <p id="loginMessage" class="message" role="status" aria-live="polite"></p>
+
+      <section id="roleSelection" class="role-selection" hidden>
+        <h2>Select Dashboard</h2>
+        <p>Your account has more than one authorised role.</p>
+        <div id="roleButtons" class="role-buttons"></div>
+      </section>
+
+      <button type="button" id="logoutButton" class="logout-button" hidden>
+        Sign out
+      </button>
+
+      <a href="./index.html" class="back-link">← Back to Main Website</a>
+
+    </section>
+
+    <footer>
+      © 2026 Bhavkadevi Temple – Suvarna Mahotsav
+    </footer>
+  </main>
+
+  <script type="module" src="./committee-login.js"></script>
+</body>
+</html>
