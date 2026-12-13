@@ -22,7 +22,7 @@ import {
 // ==========================================
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAcXSxClYgRLycyrnI-swlPQ1t1yIdFUzY",
+  apiKey: "YOUR_EXISTING_FIREBASE_API_KEY",
   authDomain: "bhavkadevi-committee-portal.firebaseapp.com",
   projectId: "bhavkadevi-committee-portal",
   storageBucket: "bhavkadevi-committee-portal.firebasestorage.app",
@@ -48,12 +48,6 @@ const roleSelection = document.getElementById("roleSelection");
 const roleButtons = document.getElementById("roleButtons");
 const logoutButton = document.getElementById("logoutButton");
 
-let authenticatedMember = null;
-
-// ==========================================
-// MESSAGE HELPER
-// ==========================================
-
 function showMessage(message, type = "info") {
   loginMessage.textContent = message;
 
@@ -76,172 +70,124 @@ function normalizeRole(role) {
 
 function hasRole(roles, ...acceptedRoles) {
   const normalized = roles.map(normalizeRole);
+
   return acceptedRoles.some(role =>
     normalized.includes(normalizeRole(role))
   );
 }
 
 // ==========================================
-// CHECK FIRESTORE MEMBER PROFILE
+// FIRESTORE MEMBER PROFILE
 // ==========================================
 
 async function loadMemberProfile(user) {
   if (!user.emailVerified) {
-    throw new Error(
-      "Please verify your email address before accessing the portal."
-    );
+    throw new Error("Please verify your email address first.");
   }
 
-  // The member document ID must be the Firebase Authentication UID.
   const memberRef = doc(db, "members", user.uid);
   const memberSnapshot = await getDoc(memberRef);
 
   if (!memberSnapshot.exists()) {
     throw new Error(
-      "No committee member profile is linked to this account. Please contact the Super Admin."
+      "No committee member profile is linked to this account."
     );
   }
 
   const member = memberSnapshot.data();
 
   if (String(member.status || "").toLowerCase() !== "active") {
-    throw new Error(
-      "Your committee account is not active. Please contact the Super Admin."
-    );
+    throw new Error("Your committee account is not active.");
   }
 
-  const profileEmail = String(member.email || "")
-    .trim()
-    .toLowerCase();
-
-  const accountEmail = String(user.email || "")
-    .trim()
-    .toLowerCase();
+  const profileEmail = String(member.email || "").trim().toLowerCase();
+  const accountEmail = String(user.email || "").trim().toLowerCase();
 
   if (!profileEmail || profileEmail !== accountEmail) {
-    throw new Error(
-      "Your login email does not match your registered member profile."
-    );
+    throw new Error("Your login email does not match your member profile.");
   }
 
-  if (!Array.isArray(member.roles)) {
-    throw new Error(
-      "No roles have been assigned to this account."
-    );
+  if (!Array.isArray(member.roles) || member.roles.length === 0) {
+    throw new Error("No dashboard roles have been assigned.");
   }
 
-  const roles = member.roles;
-
-  if (member.isSuperAdmin === true) {
-    if (!hasRole(roles, "Super Admin")) {
-      throw new Error(
-        "The Super Admin profile has an invalid role configuration."
-      );
-    }
-  }
-
-  if (roles.length === 0) {
-    throw new Error(
-      "No dashboard access has been assigned to your account."
-    );
+  if (member.isSuperAdmin === true &&
+      !hasRole(member.roles, "Super Admin")) {
+    throw new Error("Invalid Super Admin role configuration.");
   }
 
   return {
     name: member.name || "Committee Member",
     memberId: member.memberId || "",
-    roles: roles,
+    roles: member.roles,
     isSuperAdmin: member.isSuperAdmin === true
   };
 }
 
 // ==========================================
-// ROLE-BASED DASHBOARD ROUTING
+// DASHBOARD ROUTING
 // ==========================================
 
-function createRoleButton(label, destination) {
-  const button = document.createElement("button");
-
-  button.type = "button";
-  button.className = "role-button";
-  button.textContent = label;
-
-  button.addEventListener("click", () => {
-    window.location.href = destination;
-  });
-
-  roleButtons.appendChild(button);
-}
-
 function routeMember(member) {
-  const roles = member.roles;
-
   loginForm.hidden = true;
   forgotPasswordButton.hidden = true;
   roleSelection.hidden = true;
   logoutButton.hidden = true;
 
+  // Existing Super Admin dashboard
   if (member.isSuperAdmin) {
     window.location.replace("./portal/dashboard.html");
     return;
   }
 
-  const isTreasurer = hasRole(roles, "Treasurer");
+  const roles = member.roles;
+  const dashboards = [];
 
-  const isMember = hasRole(
-    roles,
-    "Member",
-    "General Committee Member"
-  );
+  // Treasurer uses the existing portal dashboard for now.
+  if (hasRole(roles, "Treasurer")) {
+    dashboards.push({
+      label: "Treasurer Dashboard",
+      url: "./portal/dashboard.html"
+    });
+  }
 
-  const isPRO = hasRole(
-    roles,
-    "Public Relations Officer"
-  );
-
-  const isAuditor = hasRole(
-    roles,
-    "Auditor",
-    "Auditor / Read-only Member"
-  );
-
-  const availableDashboards = [];
-
-  if (isMember || isPRO) {
-    availableDashboards.push({
+  if (hasRole(roles, "Member", "General Committee Member",
+      "Public Relations Officer")) {
+    dashboards.push({
       label: "Member Dashboard",
       url: "./member-dashboard.html"
     });
   }
 
-  if (isTreasurer) {
-    availableDashboards.push({
-      label: "Treasurer Dashboard",
-      url: "./treasurer-dashboard.html"
-    });
-  }
-
-  if (isAuditor) {
-    availableDashboards.push({
+  if (hasRole(roles, "Auditor", "Auditor / Read-only Member")) {
+    dashboards.push({
       label: "Auditor Dashboard",
       url: "./auditor-dashboard.html"
     });
   }
 
-  if (availableDashboards.length === 0) {
-    throw new Error(
-      "Your assigned roles do not have a configured dashboard."
-    );
+  if (dashboards.length === 0) {
+    throw new Error("No dashboard is configured for your assigned roles.");
   }
 
-  if (availableDashboards.length === 1) {
-    window.location.replace(availableDashboards[0].url);
+  if (dashboards.length === 1) {
+    window.location.replace(dashboards[0].url);
     return;
   }
 
   roleButtons.replaceChildren();
 
-  availableDashboards.forEach(item => {
-    createRoleButton(item.label, item.url);
+  dashboards.forEach(item => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "role-button";
+    button.textContent = item.label;
+
+    button.addEventListener("click", () => {
+      window.location.href = item.url;
+    });
+
+    roleButtons.appendChild(button);
   });
 
   roleSelection.hidden = false;
@@ -274,15 +220,11 @@ loginForm.addEventListener("submit", async event => {
 
   try {
     const credential = await signInWithEmailAndPassword(
-      auth,
-      email,
-      password
+      auth, email, password
     );
 
-    const user = credential.user;
-    const member = await loadMemberProfile(user);
+    const member = await loadMemberProfile(credential.user);
 
-    authenticatedMember = member;
     routeMember(member);
 
   } catch (error) {
@@ -290,14 +232,13 @@ loginForm.addEventListener("submit", async event => {
 
     await signOut(auth).catch(() => {});
 
-    authenticatedMember = null;
     loginForm.hidden = false;
     forgotPasswordButton.hidden = false;
 
     showMessage(
       error.code === "auth/invalid-credential"
         ? "Incorrect email or password."
-        : error.message || "Unable to sign in. Please try again.",
+        : error.message || "Unable to sign in.",
       "error"
     );
 
@@ -315,10 +256,7 @@ forgotPasswordButton.addEventListener("click", async () => {
   const email = emailInput.value.trim();
 
   if (!email) {
-    showMessage(
-      "Enter your registered email address first.",
-      "error"
-    );
+    showMessage("Enter your registered email address first.", "error");
     emailInput.focus();
     return;
   }
@@ -327,17 +265,13 @@ forgotPasswordButton.addEventListener("click", async () => {
     await sendPasswordResetEmail(auth, email);
 
     showMessage(
-      "If an account exists for this email, a password reset email will be sent.",
+      "If an account exists, a password reset email will be sent.",
       "success"
     );
 
   } catch (error) {
-    console.error("Password Reset Error:", error);
-
-    showMessage(
-      "Unable to process the password reset request. Please try again later.",
-      "error"
-    );
+    console.error(error);
+    showMessage("Unable to process password reset.", "error");
   }
 });
 
@@ -349,7 +283,6 @@ logoutButton.addEventListener("click", async () => {
   try {
     await signOut(auth);
 
-    authenticatedMember = null;
     roleSelection.hidden = true;
     logoutButton.hidden = true;
     loginForm.hidden = false;
