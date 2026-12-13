@@ -181,7 +181,7 @@ function routeMember(member) {
   logoutButton.hidden = true;
 
   if (member.isSuperAdmin) {
-    window.location.replace("./dashboard.html");
+    window.location.replace("./portal/dashboard.html");
     return;
   }
 
