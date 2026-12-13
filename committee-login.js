@@ -22,7 +22,7 @@ import {
 // ==========================================
 
 const firebaseConfig = {
-  apiKey: "YOUR_EXISTING_FIREBASE_API_KEY",
+  apiKey: "AIzaSyAcXSxClYgRLycyrnI-swlPQ1t1yIdFUzY",
   authDomain: "bhavkadevi-committee-portal.firebaseapp.com",
   projectId: "bhavkadevi-committee-portal",
   storageBucket: "bhavkadevi-committee-portal.firebasestorage.app",
