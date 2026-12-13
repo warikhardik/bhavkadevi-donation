@@ -1,0 +1,258 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6f263d">
+  <title>Super Admin | Bhavkadevi Committee Portal</title>
+  <link rel="stylesheet" href="./dashboard.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">श्री</div>
+        <div class="brand-copy">
+          <strong>Bhavkadevi</strong>
+          <span>Committee Portal</span>
+        </div>
+        <button class="icon-button sidebar-close" id="sidebarClose" aria-label="Close menu">×</button>
+      </div>
+
+      <div class="portal-label">ADMINISTRATION</div>
+
+      <nav class="navigation" aria-label="Main navigation">
+        <button class="nav-link active" data-section="overview">
+          <span class="nav-icon">⌂</span><span>Dashboard</span>
+        </button>
+        <button class="nav-link" data-section="members">
+          <span class="nav-icon">♙</span><span>Members</span>
+        </button>
+        <button class="nav-link" data-section="contributions">
+          <span class="nav-icon">₹</span><span>Contributions</span>
+        </button>
+        <button class="nav-link" data-section="payments">
+          <span class="nav-icon">▣</span><span>Payment Verification</span>
+          <span class="nav-count">—</span>
+        </button>
+        <button class="nav-link" data-section="reports">
+          <span class="nav-icon">▤</span><span>Financial Reports</span>
+        </button>
+        <button class="nav-link" data-section="announcements">
+          <span class="nav-icon">◉</span><span>Announcements</span>
+        </button>
+        <button class="nav-link" data-section="activity">
+          <span class="nav-icon">◷</span><span>Activity Logs</span>
+        </button>
+        <button class="nav-link" data-section="settings">
+          <span class="nav-icon">⚙</span><span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-note">
+          <span class="note-symbol">✦</span>
+          <div>
+            <strong>Suvarna Mahotsav</strong>
+            <small>Celebrating 50 years</small>
+          </div>
+        </div>
+        <button class="nav-link logout-link" id="logoutButton">
+          <span class="nav-icon">↪</span><span>Sign out</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-button" id="menuButton" aria-label="Toggle sidebar">☰</button>
+          <div>
+            <div class="eyebrow">BHAVKADEVI UTSAV MANDAL</div>
+            <div class="breadcrumb">Committee Portal <span>/</span> <strong id="breadcrumbCurrent">Dashboard</strong></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="date-display" id="todayDate">—</div>
+          <div class="admin-profile">
+            <div class="avatar">SA</div>
+            <div class="admin-copy">
+              <strong id="adminName">Super Admin</strong>
+              <span>Administrator</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content">
+
+        <!-- OVERVIEW -->
+        <section class="page-section active" id="section-overview">
+          <div class="welcome-row">
+            <div>
+              <div class="eyebrow maroon-text">SUPER ADMINISTRATION</div>
+              <h1>Dashboard Overview</h1>
+              <p class="page-subtitle">Manage committee activities, contributions and records.</p>
+            </div>
+            <span class="status-chip"><span class="status-dot"></span> Portal interface</span>
+          </div>
+
+          <div class="notice-banner">
+            <span class="notice-icon">✦</span>
+            <div>
+              <strong>Suvarna Mahotsav 2026</strong>
+              <p>Bhavkadevi Temple — 50 years of devotion and community.</p>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-top"><span>Total Members</span><span class="stat-icon">♙</span></div>
+              <div class="stat-value" id="statMembers">—</div>
+              <div class="stat-foot">Registered committee members</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Total Contributions</span><span class="stat-icon">₹</span></div>
+              <div class="stat-value" id="statContributions">—</div>
+              <div class="stat-foot">Verified collection</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Pending Verification</span><span class="stat-icon">◷</span></div>
+              <div class="stat-value" id="statPending">—</div>
+              <div class="stat-foot">Payments awaiting review</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span>Outstanding Dues</span><span class="stat-icon">▤</span></div>
+              <div class="stat-value" id="statDues">—</div>
+              <div class="stat-foot">Based on verified records</div>
+            </article>
+          </div>
+
+          <div class="content-grid">
+            <article class="panel">
+              <div class="panel-heading">
+                <div><h2>Collection Overview</h2><p>Verified contribution summary</p></div>
+                <span class="subtle-tag">Awaiting data connection</span>
+              </div>
+              <div class="chart-placeholder">
+                <div class="chart-empty-icon">▥</div>
+                <strong>Collection analytics will appear here</strong>
+                <span>Monthly and daily trends will load from verified records.</span>
+              </div>
+            </article>
+            <article class="panel quick-panel">
+              <div class="panel-heading"><div><h2>Quick Access</h2><p>Frequently used sections</p></div></div>
+              <button class="quick-action" data-go="members"><span>♙</span><div><strong>Manage Members</strong><small>Profiles, roles and status</small></div><b>›</b></button>
+              <button class="quick-action" data-go="payments"><span>▣</span><div><strong>Review Payments</strong><small>Verify submitted contributions</small></div><b>›</b></button>
+              <button class="quick-action" data-go="reports"><span>▤</span><div><strong>View Reports</strong><small>Financial summaries and exports</small></div><b>›</b></button>
+              <button class="quick-action" data-go="activity"><span>◷</span><div><strong>Activity History</strong><small>Review portal actions</small></div><b>›</b></button>
+            </article>
+          </div>
+
+          <article class="panel recent-panel">
+            <div class="panel-heading">
+              <div><h2>Recent Activity</h2><p>Latest committee portal updates</p></div>
+              <button class="text-button" data-go="activity">View all →</button>
+            </div>
+            <div class="empty-state">Activity records will appear here after the backend is connected.</div>
+          </article>
+        </section>
+
+        <!-- MEMBERS -->
+        <section class="page-section" id="section-members">
+          <div class="section-heading">
+            <div><div class="eyebrow maroon-text">COMMITTEE DIRECTORY</div><h1>Member Management</h1><p class="page-subtitle">Manage member profiles, roles and account status.</p></div>
+            <button class="primary-button" id="addMemberButton">＋ Add Member</button>
+          </div>
+          <div class="toolbar">
+            <input type="search" id="memberSearch" placeholder="Search by name, member ID or email…" aria-label="Search members">
+            <select id="memberStatusFilter" aria-label="Filter by status">
+              <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <article class="panel table-panel">
+            <div class="table-wrap"><table><thead><tr><th>Member</th><th>Member ID</th><th>Role</th><th>Mobile</th><th>Status</th><th>Action</th></tr></thead><tbody id="membersTableBody"><tr><td colspan="6" class="empty-cell">Member records will load after connecting the member service.</td></tr></tbody></table></div>
+          </article>
+          <p class="section-footnote">Member creation, editing and deactivation will be enabled after secure backend integration.</p>
+        </section>
+
+        <!-- CONTRIBUTIONS -->
+        <section class="page-section" id="section-contributions">
+          <div class="section-heading"><div><div class="eyebrow maroon-text">MEMBER FINANCES</div><h1>Contributions</h1><p class="page-subtitle">Annual and special contribution records.</p></div></div>
+          <div class="stats-grid compact-stats">
+            <article class="stat-card"><div class="stat-top"><span>Annual Contribution</span><span class="stat-icon">₹</span></div><div class="stat-value">—</div><div class="stat-foot">Verified total</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Special Contribution</span><span class="stat-icon">✦</span></div><div class="stat-value">—</div><div class="stat-foot">Suvarna Mahotsav fund</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Outstanding</span><span class="stat-icon">◷</span></div><div class="stat-value">—</div><div class="stat-foot">Remaining member dues</div></article>
+          </div>
+          <article class="panel table-panel">
+            <div class="panel-heading"><div><h2>Contribution Ledger</h2><p>Member-wise contribution details</p></div></div>
+            <div class="toolbar"><input type="search" placeholder="Search member or ID…" disabled><select disabled><option>All contribution types</option></select></div>
+            <div class="empty-state">Contribution ledger will be connected to verified financial records.</div>
+          </article>
+        </section>
+
+        <!-- PAYMENT VERIFICATION -->
+        <section class="page-section" id="section-payments">
+          <div class="section-heading"><div><div class="eyebrow maroon-text">PAYMENT CONTROL</div><h1>Payment Verification</h1><p class="page-subtitle">Review and verify member-submitted payments.</p></div></div>
+          <div class="notice-banner info-banner"><span class="notice-icon">ⓘ</span><div><strong>Verification safeguard</strong><p>Only verified payments will update contribution totals and outstanding dues.</p></div></div>
+          <article class="panel table-panel">
+            <div class="panel-heading"><div><h2>Pending Payments</h2><p>Submissions awaiting Treasurer or authorized review</p></div><span class="subtle-tag">Awaiting data connection</span></div>
+            <div class="empty-state">Pending payment submissions will appear here. No payment can be approved from this preview.</div>
+          </article>
+        </section>
+
+        <!-- REPORTS -->
+        <section class="page-section" id="section-reports">
+          <div class="section-heading"><div><div class="eyebrow maroon-text">FINANCIAL TRANSPARENCY</div><h1>Financial Reports</h1><p class="page-subtitle">Review collection, dues and contribution summaries.</p></div></div>
+          <div class="report-grid">
+            <article class="panel report-card"><span class="report-icon">₹</span><h2>Collection Report</h2><p>Verified collections by date and contribution type.</p><button class="secondary-button" disabled>Generate report</button></article>
+            <article class="panel report-card"><span class="report-icon">♙</span><h2>Member Dues Report</h2><p>Outstanding dues and member-wise balances.</p><button class="secondary-button" disabled>Generate report</button></article>
+            <article class="panel report-card"><span class="report-icon">▤</span><h2>Payment Report</h2><p>Verified, pending and rejected payment records.</p><button class="secondary-button" disabled>Generate report</button></article>
+          </div>
+          <p class="section-footnote">Report generation will be enabled after connecting the financial data services.</p>
+        </section>
+
+        <!-- ANNOUNCEMENTS -->
+        <section class="page-section" id="section-announcements">
+          <div class="section-heading"><div><div class="eyebrow maroon-text">COMMITTEE COMMUNICATION</div><h1>Announcements</h1><p class="page-subtitle">Prepare notices for committee members.</p></div><button class="primary-button" id="newAnnouncementButton">＋ New Announcement</button></div>
+          <article class="panel"><div class="empty-state">No announcements are loaded yet. Publishing will be enabled after connecting the announcements service.</div></article>
+        </section>
+
+        <!-- ACTIVITY -->
+        <section class="page-section" id="section-activity">
+          <div class="section-heading"><div><div class="eyebrow maroon-text">AUDIT TRAIL</div><h1>Activity Logs</h1><p class="page-subtitle">Track administrative and financial actions.</p></div></div>
+          <article class="panel table-panel">
+            <div class="panel-heading"><div><h2>Portal Activity</h2><p>Administrative actions and timestamps</p></div></div>
+            <div class="empty-state">Activity logs will load from the secure audit service.</div>
+          </article>
+        </section>
+
+        <!-- SETTINGS -->
+        <section class="page-section" id="section-settings">
+          <div class="section-heading"><div><div class="eyebrow maroon-text">PORTAL CONFIGURATION</div><h1>Settings & Permissions</h1><p class="page-subtitle">Review portal configuration and role access.</p></div></div>
+          <div class="settings-grid">
+            <article class="panel setting-card"><span class="report-icon">♙</span><h2>Role Permissions</h2><p>Configure access for Super Admin, Treasurer, General Committee, Public Relations and Auditor roles.</p><span class="subtle-tag">Backend connection required</span></article>
+            <article class="panel setting-card"><span class="report-icon">⚙</span><h2>Portal Configuration</h2><p>Manage portal preferences and committee information.</p><span class="subtle-tag">Backend connection required</span></article>
+            <article class="panel setting-card"><span class="report-icon">♧</span><h2>Account Security</h2><p>Authentication, verified email and authorized account controls.</p><span class="subtle-tag">Firebase managed</span></article>
+          </div>
+        </section>
+
+        <footer class="footer">
+          <span>© 2026 Bhavkadevi Utsav Mandal</span>
+          <span>Suvarna Mahotsav · Committee Portal</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./dashboard.js"></script>
+</body>
+</html>
