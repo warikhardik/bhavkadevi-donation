@@ -8,7 +8,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 // ======================================
-// FIREBASE CONFIGURATION
+// FIREBASE
 // ======================================
 
 const firebaseConfig = {
@@ -23,25 +23,44 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-// ======================================
-// APPS SCRIPT BACKEND
-// ======================================
-
 const BACKEND_URL =
   "https://script.google.com/macros/s/AKfycbwp-Z01PRLhYjuiEpd6BJU7oPb2Dvq8mtl73SroAi8fU-89WYRPc7XrEb3ij2GmhH8/exec";
 
 // ======================================
-// PAGE ELEMENTS
+// ELEMENTS
 // ======================================
 
-const appShell = document.getElementById("appShell");
-const sidebar = document.getElementById("sidebar");
-const sidebarOverlay = document.getElementById("sidebarOverlay");
-const menuButton = document.getElementById("menuButton");
-const sidebarClose = document.getElementById("sidebarClose");
-const toast = document.getElementById("toast");
-const adminName = document.getElementById("adminName");
-const logoutButton = document.getElementById("logoutButton");
+const $ = id => document.getElementById(id);
+
+const appShell = $("appShell");
+const sidebar = $("sidebar");
+const sidebarOverlay = $("sidebarOverlay");
+const menuButton = $("menuButton");
+const sidebarClose = $("sidebarClose");
+const toast = $("toast");
+const adminName = $("adminName");
+const logoutButton = $("logoutButton");
+const breadcrumb = $("breadcrumbCurrent");
+
+const requiredElements = [
+  appShell,
+  sidebar,
+  sidebarOverlay,
+  menuButton,
+  sidebarClose,
+  toast,
+  adminName,
+  logoutButton,
+  breadcrumb
+];
+
+if (requiredElements.some(element => !element)) {
+  throw new Error("Dashboard HTML is missing required elements.");
+}
+
+// ======================================
+// ROLE CONFIGURATION
+// ======================================
 
 const sectionTitles = {
   overview: "Dashboard",
@@ -54,27 +73,32 @@ const sectionTitles = {
   settings: "Settings"
 };
 
-const requiredElements = [
-  appShell,
-  sidebar,
-  sidebarOverlay,
-  menuButton,
-  sidebarClose,
-  toast,
-  adminName,
-  logoutButton
+const superAdminSections = [
+  "overview",
+  "members",
+  "contributions",
+  "payments",
+  "reports",
+  "announcements",
+  "activity",
+  "settings"
 ];
 
-if (requiredElements.some(element => !element)) {
-  throw new Error("Dashboard HTML is missing required elements.");
-}
+const treasurerSections = [
+  "overview",
+  "contributions",
+  "payments",
+  "reports"
+];
 
+let currentMember = null;
+let allowedSections = [];
 let toastTimer;
 let authenticationInProgress = false;
 let logoutInProgress = false;
 
 // ======================================
-// TOAST MESSAGE
+// TOAST
 // ======================================
 
 function showToast(message) {
@@ -86,38 +110,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => {
     toast.classList.remove("show");
   }, 3200);
-}
-
-// ======================================
-// DASHBOARD NAVIGATION
-// ======================================
-
-function setSection(sectionName) {
-  if (!sectionTitles[sectionName]) return;
-
-  document.querySelectorAll(".page-section").forEach(section => {
-    section.classList.toggle(
-      "active",
-      section.id === `section-${sectionName}`
-    );
-  });
-
-  document.querySelectorAll(".nav-link[data-section]").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.section === sectionName
-    );
-  });
-
-  document.getElementById("breadcrumbCurrent").textContent =
-    sectionTitles[sectionName];
-
-  closeMobileSidebar();
-
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
 }
 
 // ======================================
@@ -138,17 +130,122 @@ function toggleDesktopSidebar() {
   appShell.classList.toggle("sidebar-collapsed");
 }
 
-document.querySelectorAll(".nav-link[data-section]").forEach(button => {
-  button.addEventListener("click", () => {
-    setSection(button.dataset.section);
-  });
-});
+// ======================================
+// ROLE-BASED NAVIGATION
+// ======================================
 
-document.querySelectorAll("[data-go]").forEach(button => {
-  button.addEventListener("click", () => {
-    setSection(button.dataset.go);
+function applyRolePermissions(member) {
+  const isSuperAdmin = member.isSuperAdmin === true;
+
+  allowedSections = isSuperAdmin
+    ? superAdminSections
+    : treasurerSections;
+
+  // Hide unauthorized navigation items.
+  document.querySelectorAll(".nav-link[data-section]")
+    .forEach(button => {
+      const section = button.dataset.section;
+      button.hidden = !allowedSections.includes(section);
+    });
+
+  // Hide unauthorized page sections.
+  document.querySelectorAll(".page-section")
+    .forEach(section => {
+      const sectionName = section.id.replace("section-", "");
+      section.hidden = !allowedSections.includes(sectionName);
+    });
+
+  // Hide unauthorized quick actions.
+  document.querySelectorAll("[data-go]")
+    .forEach(button => {
+      button.hidden = !allowedSections.includes(button.dataset.go);
+    });
+
+  // Treasurer must not see member-management controls.
+  const addMemberButton = $("addMemberButton");
+  if (addMemberButton) {
+    addMemberButton.hidden = !isSuperAdmin;
+  }
+
+  const announcementButton = $("newAnnouncementButton");
+  if (announcementButton) {
+    announcementButton.hidden = !isSuperAdmin;
+  }
+
+  // Update profile labels.
+  adminName.textContent = member.name ||
+    (isSuperAdmin ? "Super Admin" : "Treasurer");
+
+  const profileRole = document.querySelector(".admin-copy span");
+
+  if (profileRole) {
+    profileRole.textContent = isSuperAdmin
+      ? "Super Admin"
+      : "Treasurer";
+  }
+
+  const eyebrow = document.querySelector(
+    "#section-overview .welcome-row .eyebrow"
+  );
+
+  if (eyebrow) {
+    eyebrow.textContent = isSuperAdmin
+      ? "SUPER ADMINISTRATION"
+      : "TREASURER DASHBOARD";
+  }
+
+  // Treasurer gets the financial dashboard as the landing page.
+  setSection("overview");
+}
+
+// ======================================
+// NAVIGATION
+// ======================================
+
+function setSection(sectionName) {
+  if (!allowedSections.includes(sectionName)) {
+    showToast("You do not have permission to access this section.");
+    return;
+  }
+
+  document.querySelectorAll(".page-section").forEach(section => {
+    section.classList.toggle(
+      "active",
+      section.id === `section-${sectionName}`
+    );
   });
-});
+
+  document.querySelectorAll(".nav-link[data-section]")
+    .forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.section === sectionName
+      );
+    });
+
+  breadcrumb.textContent = sectionTitles[sectionName];
+
+  closeMobileSidebar();
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+document.querySelectorAll(".nav-link[data-section]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      setSection(button.dataset.section);
+    });
+  });
+
+document.querySelectorAll("[data-go]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      setSection(button.dataset.go);
+    });
+  });
 
 menuButton.addEventListener("click", () => {
   if (window.innerWidth <= 760) {
@@ -172,7 +269,7 @@ document.addEventListener("keydown", event => {
 // ======================================
 
 function updateDate() {
-  const dateElement = document.getElementById("todayDate");
+  const dateElement = $("todayDate");
 
   if (!dateElement) return;
 
@@ -186,10 +283,34 @@ function updateDate() {
 updateDate();
 
 // ======================================
-// SERVER-SIDE SUPER ADMIN VERIFICATION
+// BACKEND REQUEST
 // ======================================
 
-async function verifySuperAdminSession(user) {
+async function backendRequest(payload) {
+  const response = await fetch(BACKEND_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const result = await response.json();
+
+  if (!response.ok || result.success !== true) {
+    throw new Error(
+      result.message || "Backend request failed."
+    );
+  }
+
+  return result.data;
+}
+
+// ======================================
+// SERVER-SIDE ROLE VERIFICATION
+// ======================================
+
+async function verifyPortalSession(user) {
   if (!user) {
     throw new Error("No authenticated user found.");
   }
@@ -202,43 +323,35 @@ async function verifySuperAdminSession(user) {
 
   const idToken = await user.getIdToken(true);
 
-  const requestData = {
-    action: "verifySuperAdminSession",
-    idToken: idToken
-  };
-
-  const response = await fetch(BACKEND_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/plain;charset=utf-8"
-    },
-    body: JSON.stringify(requestData)
+  const member = await backendRequest({
+    action: "verifyPaymentVerifierSession",
+    idToken
   });
 
-  const result = await response.json();
-
-  if (!response.ok || result.success !== true) {
-    throw new Error(
-      result.message || "Super Admin authorization failed."
-    );
+  if (!member || !Array.isArray(member.roles)) {
+    throw new Error("Invalid member authorization response.");
   }
 
-  const member = result.data;
+  const isSuperAdmin =
+    member.isSuperAdmin === true &&
+    member.roles.includes("Super Admin");
 
-  if (
-    !member ||
-    member.isSuperAdmin !== true ||
-    !Array.isArray(member.roles) ||
-    !member.roles.includes("Super Admin")
-  ) {
-    throw new Error("Super Admin authorization failed.");
+  const isTreasurer =
+    member.roles.includes("Treasurer");
+
+  if (!isSuperAdmin && !isTreasurer) {
+    throw new Error("Dashboard access denied.");
   }
 
-  return member;
+  return {
+    ...member,
+    isSuperAdmin,
+    isTreasurer
+  };
 }
 
 // ======================================
-// AUTHENTICATION SESSION
+// AUTHENTICATION
 // ======================================
 
 onAuthStateChanged(auth, async user => {
@@ -252,16 +365,24 @@ onAuthStateChanged(auth, async user => {
   }
 
   try {
-    showToast("Verifying administrator access...");
+    showToast("Verifying committee access...");
 
-    const member = await verifySuperAdminSession(user);
+    const member = await verifyPortalSession(user);
 
-    adminName.textContent = member.name || "Super Admin";
+    currentMember = member;
 
-    showToast("Super Admin authentication successful.");
+    applyRolePermissions(member);
+
+    showToast(
+      member.isSuperAdmin
+        ? "Super Admin authentication successful."
+        : "Treasurer authentication successful."
+    );
 
   } catch (error) {
     console.error("Dashboard authentication failed:", error);
+
+    showToast(error.message || "Access denied.");
 
     try {
       await signOut(auth);
@@ -288,7 +409,6 @@ logoutButton.addEventListener("click", async () => {
 
   try {
     await signOut(auth);
-
     window.location.replace("../committee-login.html");
 
   } catch (error) {
@@ -302,41 +422,70 @@ logoutButton.addEventListener("click", async () => {
 });
 
 // ======================================
-// PREVIEW ACTIONS
-// These remain inactive until their
-// secure backend services are connected.
+// SUPER ADMIN PREVIEW ACTIONS
 // ======================================
 
-document.getElementById("addMemberButton").addEventListener("click", () => {
-  showToast("Member creation will be enabled after secure backend integration.");
-});
+const addMemberButton = $("addMemberButton");
 
-document.getElementById("newAnnouncementButton").addEventListener("click", () => {
-  showToast("Announcements will be enabled after the announcements service is connected.");
-});
+if (addMemberButton) {
+  addMemberButton.addEventListener("click", () => {
+    if (!currentMember?.isSuperAdmin) return;
+
+    showToast(
+      "Member creation is awaiting backend integration."
+    );
+  });
+}
+
+const newAnnouncementButton = $("newAnnouncementButton");
+
+if (newAnnouncementButton) {
+  newAnnouncementButton.addEventListener("click", () => {
+    if (!currentMember?.isSuperAdmin) return;
+
+    showToast(
+      "Announcements service is not connected yet."
+    );
+  });
+}
 
 // ======================================
 // MEMBER SEARCH PREVIEW
 // ======================================
 
-document.getElementById("memberSearch").addEventListener("input", event => {
-  const query = event.target.value.trim();
+const memberSearch = $("memberSearch");
 
-  if (query) {
-    showToast("Member search will work after member records are connected.");
-  }
-});
+if (memberSearch) {
+  memberSearch.addEventListener("input", event => {
+    if (!currentMember?.isSuperAdmin) return;
 
-document.getElementById("memberStatusFilter").addEventListener("change", () => {
-  showToast("Status filtering will be enabled when member records are connected.");
-});
+    if (event.target.value.trim()) {
+      showToast(
+        "Member search is awaiting member-service integration."
+      );
+    }
+  });
+}
+
+const memberStatusFilter = $("memberStatusFilter");
+
+if (memberStatusFilter) {
+  memberStatusFilter.addEventListener("change", () => {
+    if (!currentMember?.isSuperAdmin) return;
+
+    showToast(
+      "Status filtering is awaiting member-service integration."
+    );
+  });
+}
 
 // ======================================
 // DISABLED BUTTON PROTECTION
 // ======================================
 
-document.querySelectorAll("button:disabled").forEach(button => {
-  button.addEventListener("click", event => {
-    event.preventDefault();
+document.querySelectorAll("button:disabled")
+  .forEach(button => {
+    button.addEventListener("click", event => {
+      event.preventDefault();
+    });
   });
-});
