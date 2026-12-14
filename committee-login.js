@@ -147,7 +147,7 @@ function routeMember(member) {
   if (hasRole(roles, "Treasurer")) {
     dashboards.push({
       label: "Treasurer Dashboard",
-      url: "./portal/dashboard.html"
+      url: "./portal/treasurer/dashboard.html"
     });
   }
 
