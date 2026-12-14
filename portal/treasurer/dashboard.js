@@ -14,7 +14,12 @@ import {
  * Do not change the Firebase project.
  */
 const firebaseConfig = {
-  // Paste your existing Firebase config here.
+  apiKey: "AIzaSyAcXSxClYgRLycyrnI-swlPQ1t1yIdFUzY",
+  authDomain: "bhavkadevi-committee-portal.firebaseapp.com",
+  projectId: "bhavkadevi-committee-portal",
+  storageBucket: "bhavkadevi-committee-portal.firebasestorage.app",
+  messagingSenderId: "220016694565",
+  appId: "1:220016694565:web:ea3b30fbc850265eef76cc"
 };
 
 const BACKEND_URL =
