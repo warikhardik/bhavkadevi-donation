@@ -1,0 +1,60 @@
+/* Auditor-only additions; the shared portal theme is loaded from portal/dashboard.css. */
+
+.readonly-pill {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f4ead7;
+  color: #795c2d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+#section-members .table-wrap,
+#section-ledger .table-wrap {
+  max-height: 65vh;
+  overflow: auto;
+}
+
+#section-members th,
+#section-ledger th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+}
+
+.status-approved {
+  color: #3f7658;
+  font-weight: 700;
+}
+
+.status-pending {
+  color: #9a702d;
+  font-weight: 700;
+}
+
+.status-rejected {
+  color: #9b4650;
+  font-weight: 700;
+}
+
+.table-link {
+  color: #70283e;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.table-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  #section-members .table-wrap,
+  #section-ledger .table-wrap {
+    max-height: none;
+  }
+}
