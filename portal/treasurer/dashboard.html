@@ -4,77 +4,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#6f263d">
-
   <title>Treasurer | Bhavkadevi Committee Portal</title>
-
   <link rel="stylesheet" href="./dashboard.css">
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    .self-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin:18px 0}
+    .self-card{background:#fff;border:1px solid #eadfe2;border-radius:12px;padding:17px}
+    .self-card label{display:block;font-size:12px;color:#76656b;margin-bottom:7px}
+    .self-card strong{font-size:21px;color:#6f263d}
+    .self-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+    .self-form label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+    .self-form input,.self-form select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;font:inherit;background:#fff}
+    .self-form .wide{grid-column:1/-1}
+    .self-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .muted{color:#786d71;font-size:13px}
+    .profile-list{display:grid;grid-template-columns:180px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #eee}
+    @media(max-width:650px){.self-form{grid-template-columns:1fr}.profile-list{grid-template-columns:1fr;gap:4px}}
+  </style>
 </head>
-
 <body>
 <div class="app-shell" id="appShell">
 
-  <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
-
     <div class="brand">
       <div class="brand-mark">श्री</div>
-
       <div class="brand-copy">
         <strong>Bhavkadevi</strong>
         <span>Committee Portal</span>
       </div>
-
-      <button
-        class="icon-button sidebar-close"
-        id="sidebarClose"
-        type="button"
-        aria-label="Close menu"
-      >×</button>
+      <button class="icon-button sidebar-close" id="sidebarClose" type="button">×</button>
     </div>
 
     <div class="portal-label">FINANCIAL MANAGEMENT</div>
 
-    <nav class="navigation" aria-label="Treasurer navigation">
-
-      <button class="nav-link active" data-section="overview" type="button">
-        <span class="nav-icon">⌂</span>
-        <span>Dashboard</span>
-      </button>
-
-      <button class="nav-link" data-section="contributions" type="button">
-        <span class="nav-icon">₹</span>
-        <span>Contributions</span>
-      </button>
-
-      <button class="nav-link" data-section="payments" type="button">
-        <span class="nav-icon">▣</span>
-        <span>Payment Verification</span>
-        <span class="nav-count" id="pendingNavCount">—</span>
-      </button>
-
-      <button class="nav-link" data-section="reports" type="button">
-        <span class="nav-icon">▤</span>
-        <span>Financial Reports</span>
-      </button>
-
+    <nav class="navigation">
+      <button class="nav-link active" data-section="overview" type="button">⌂ Dashboard</button>
+      <button class="nav-link" data-section="contributions" type="button">₹ Contributions</button>
+      <button class="nav-link" data-section="payments" type="button">▣ Payment Verification <span id="pendingNavCount">—</span></button>
+      <button class="nav-link" data-section="reports" type="button">▤ Financial Reports</button>
+      <button class="nav-link" data-section="my-payments" type="button">₹ My Payments</button>
+      <button class="nav-link" data-section="my-profile" type="button">○ My Profile</button>
     </nav>
 
     <div class="sidebar-bottom">
-
-      <div class="sidebar-note">
-        <span class="note-symbol">✦</span>
-        <div>
-          <strong>Suvarna Mahotsav</strong>
-          <small>Celebrating 50 years</small>
-        </div>
-      </div>
-
       <div class="sidebar-user">
         <div class="avatar" id="sidebarAvatar">TR</div>
         <div class="sidebar-user-copy">
@@ -82,81 +53,49 @@
           <small id="userEmail">Loading account...</small>
         </div>
       </div>
-
-      <button class="nav-link logout-link" id="logoutBtn" type="button">
-        <span class="nav-icon">↪</span>
-        <span>Sign out</span>
-      </button>
-
+      <button class="nav-link" id="logoutBtn" type="button">↪ Sign out</button>
     </div>
   </aside>
 
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-  <!-- MAIN AREA -->
   <main class="main-area">
-
-    <!-- TOPBAR -->
     <header class="topbar">
-
       <div class="topbar-left">
-
-        <button
-          class="icon-button menu-button"
-          id="menuButton"
-          type="button"
-          aria-label="Open menu"
-        >☰</button>
-
+        <button class="icon-button menu-button" id="menuButton" type="button">☰</button>
         <div>
           <div class="eyebrow">BHAVKADEVI UTSAV MANDAL</div>
-
           <div class="breadcrumb">
-            Committee Portal
-            <span>/</span>
+            Committee Portal /
             <strong id="breadcrumbCurrent">Dashboard</strong>
           </div>
         </div>
-
       </div>
 
       <div class="topbar-right">
-
         <div class="date-display" id="todayDate">—</div>
-
         <div class="admin-profile">
           <div class="avatar" id="topAvatar">TR</div>
-
           <div class="admin-copy">
             <strong id="topUserName">Treasurer</strong>
             <span>Treasurer Account</span>
           </div>
         </div>
-
       </div>
-
     </header>
 
     <div class="page-content">
-
-      <div id="message" class="toast" role="status" aria-live="polite"></div>
+      <div id="message" class="toast" role="status"></div>
 
       <!-- OVERVIEW -->
       <section class="page-section active" id="section-overview">
-
         <div class="welcome-row">
           <div>
             <div class="eyebrow maroon-text">TREASURER WORKSPACE</div>
             <h1>Financial Dashboard</h1>
-            <p class="page-subtitle">
-              Monitor payment submissions and manage financial verification.
-            </p>
+            <p class="page-subtitle">Monitor payment submissions and manage financial verification.</p>
           </div>
-
-          <span class="status-chip">
-            <span class="status-dot"></span>
-            Treasurer Access
-          </span>
+          <span class="status-chip">Treasurer Access</span>
         </div>
 
         <div class="notice-banner">
@@ -167,139 +106,76 @@
           </div>
         </div>
 
-        <!-- SUMMARY CARDS -->
         <div class="stats-grid">
-
           <article class="stat-card">
-            <div class="stat-top">
-              <span>Pending Payments</span>
-              <span class="stat-icon">◷</span>
-            </div>
+            <div class="stat-top"><span>Pending Payments</span></div>
             <div class="stat-value" id="pendingCount">—</div>
             <div class="stat-foot">Awaiting verification</div>
           </article>
 
           <article class="stat-card">
-            <div class="stat-top">
-              <span>Pending Amount</span>
-              <span class="stat-icon">₹</span>
-            </div>
+            <div class="stat-top"><span>Pending Amount</span></div>
             <div class="stat-value" id="pendingAmount">—</div>
-            <div class="stat-foot">Amount submitted for review</div>
+            <div class="stat-foot">Submitted for review</div>
           </article>
 
           <article class="stat-card">
-            <div class="stat-top">
-              <span>Payments Requiring Review</span>
-              <span class="stat-icon">▣</span>
-            </div>
+            <div class="stat-top"><span>Payments Requiring Review</span></div>
             <div class="stat-value" id="reviewCount">—</div>
             <div class="stat-foot">Current pending queue</div>
           </article>
 
           <article class="stat-card">
-            <div class="stat-top">
-              <span>Approved Collection</span>
-              <span class="stat-icon">✓</span>
-            </div>
-            <div class="stat-value">—</div>
-            <div class="stat-foot">Approved ledger connection pending</div>
+            <div class="stat-top"><span>My Outstanding</span></div>
+            <div class="stat-value" id="myOutstandingSmall">—</div>
+            <div class="stat-foot">Your own contributions</div>
           </article>
-
         </div>
 
-        <!-- OVERVIEW GRID -->
         <div class="content-grid">
-
           <article class="panel">
-
             <div class="panel-heading">
               <div>
                 <h2>Payment Verification Overview</h2>
                 <p>Current submissions awaiting Treasurer review</p>
               </div>
-
-              <span class="subtle-tag">Live pending data</span>
             </div>
-
             <div class="overview-summary">
-
-              <div class="summary-icon">₹</div>
-
               <div>
                 <strong id="overviewPendingAmount">—</strong>
                 <span>Total pending amount</span>
               </div>
-
-              <div class="summary-divider"></div>
-
               <div>
                 <strong id="overviewPendingCount">—</strong>
                 <span>Pending submissions</span>
               </div>
-
             </div>
-
             <button class="primary-button" type="button" data-go="payments">
               Open Payment Verification →
             </button>
-
           </article>
 
-          <article class="panel quick-panel">
-
+          <article class="panel">
             <div class="panel-heading">
               <div>
                 <h2>Quick Access</h2>
-                <p>Frequently used financial tools</p>
+                <p>Frequently used tools</p>
               </div>
             </div>
-
-            <button class="quick-action" type="button" data-go="payments">
-              <span>▣</span>
-              <div>
-                <strong>Review Payments</strong>
-                <small>Verify member submissions</small>
-              </div>
-              <b>›</b>
-            </button>
-
-            <button class="quick-action" type="button" data-go="contributions">
-              <span>₹</span>
-              <div>
-                <strong>Contribution Records</strong>
-                <small>View ledger connection status</small>
-              </div>
-              <b>›</b>
-            </button>
-
-            <button class="quick-action" type="button" data-go="reports">
-              <span>▤</span>
-              <div>
-                <strong>Financial Reports</strong>
-                <small>Export pending submissions</small>
-              </div>
-              <b>›</b>
-            </button>
-
+            <button class="quick-action" type="button" data-go="payments">Review Payments →</button>
+            <button class="quick-action" type="button" data-go="contributions">Contribution Records →</button>
+            <button class="quick-action" type="button" data-go="my-payments">My Payments →</button>
           </article>
-
         </div>
 
-        <!-- RECENT PAYMENTS -->
-        <article class="panel recent-panel">
-
+        <article class="panel">
           <div class="panel-heading">
             <div>
               <h2>Recent Pending Payments</h2>
               <p>Latest submissions awaiting verification</p>
             </div>
-
-            <button class="text-button" type="button" data-go="payments">
-              View all →
-            </button>
+            <button class="text-button" type="button" data-go="payments">View all →</button>
           </div>
-
           <div class="table-wrap">
             <table>
               <thead>
@@ -311,191 +187,89 @@
                   <th>Payment Date</th>
                 </tr>
               </thead>
-
               <tbody id="recentPaymentsTable">
-                <tr>
-                  <td colspan="5" class="empty-cell">Loading submissions...</td>
-                </tr>
+                <tr><td colspan="5">Loading submissions...</td></tr>
               </tbody>
             </table>
           </div>
-
         </article>
-
       </section>
 
       <!-- CONTRIBUTIONS -->
       <section class="page-section" id="section-contributions">
-
         <div class="section-heading">
           <div>
             <div class="eyebrow maroon-text">MEMBER FINANCES</div>
             <h1>Contributions</h1>
-            <p class="page-subtitle">
-              Contribution ledger and verified financial records.
-            </p>
+            <p class="page-subtitle">Contribution ledger and verified financial records.</p>
           </div>
-        </div>
-
-        <div class="notice-banner info-banner">
-          <span class="notice-icon">ⓘ</span>
-          <div>
-            <strong>Ledger connection status</strong>
-            <p>
-              The current Treasurer backend provides pending payment
-              submissions and verification actions. Verified contribution
-              totals and historical ledger records are not yet connected here.
-            </p>
-          </div>
-        </div>
-
-        <div class="stats-grid compact-stats">
-
-          <article class="stat-card">
-            <div class="stat-top">
-              <span>Pending Submissions</span>
-              <span class="stat-icon">◷</span>
-            </div>
-            <div class="stat-value" id="contributionPendingCount">—</div>
-            <div class="stat-foot">Awaiting verification</div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-top">
-              <span>Pending Amount</span>
-              <span class="stat-icon">₹</span>
-            </div>
-            <div class="stat-value" id="contributionPendingAmount">—</div>
-            <div class="stat-foot">Not yet verified</div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-top">
-              <span>Verified Ledger</span>
-              <span class="stat-icon">▤</span>
-            </div>
-            <div class="stat-value">—</div>
-            <div class="stat-foot">Backend connection pending</div>
-          </article>
-
         </div>
 
         <article class="panel">
-
           <div class="panel-heading">
             <div>
-              <h2>Contribution Ledger</h2>
-              <p>Verified member-wise contribution records</p>
+              <h2>My Contribution Summary</h2>
+              <p>Your own dues, approved payments and outstanding amount.</p>
             </div>
-            <span class="subtle-tag">Not connected</span>
+            <button class="text-button" type="button" data-go="my-payments">Open My Payments →</button>
           </div>
-
-          <div class="empty-state">
-            <div>
-              <div class="empty-state-icon">▤</div>
-              <strong>Verified ledger is not connected yet</strong>
-              <p>
-                This section will display approved contributions after
-                a verified-ledger endpoint is connected to the backend.
-              </p>
-            </div>
+          <div id="myDuesSummary" class="self-grid">
+            <p class="muted">Loading your contribution summary...</p>
           </div>
-
-          <button class="primary-button" type="button" data-go="payments">
-            Review Pending Payments →
-          </button>
-
         </article>
-
       </section>
 
       <!-- PAYMENT VERIFICATION -->
       <section class="page-section" id="section-payments">
-
         <div class="section-heading">
           <div>
             <div class="eyebrow maroon-text">PAYMENT CONTROL</div>
             <h1>Payment Verification</h1>
-            <p class="page-subtitle">
-              Review, approve or reject member-submitted payments.
-            </p>
+            <p class="page-subtitle">Review, approve or reject member-submitted payments. Your own submission cannot be approved by you.</p>
           </div>
-
-          <button class="secondary-button" id="refreshBtn" type="button">
-            ↻ Refresh
-          </button>
+          <button class="secondary-button" id="refreshBtn" type="button">↻ Refresh</button>
         </div>
 
-        <div class="notice-banner info-banner">
-          <span class="notice-icon">ⓘ</span>
+        <div class="notice-banner">
           <div>
             <strong>Verification safeguard</strong>
-            <p>
-              Approving a payment updates the financial ledger and triggers
-              official receipt generation through the backend.
-            </p>
+            <p>Your own payment must be verified by the Super Admin.</p>
           </div>
         </div>
 
         <div class="stats-grid compact-stats">
-
           <article class="stat-card">
-            <div class="stat-top">
-              <span>Pending Submissions</span>
-              <span class="stat-icon">◷</span>
-            </div>
+            <div class="stat-top"><span>Pending Submissions</span></div>
             <div class="stat-value" id="paymentPageCount">—</div>
-            <div class="stat-foot">Awaiting action</div>
           </article>
-
           <article class="stat-card">
-            <div class="stat-top">
-              <span>Pending Amount</span>
-              <span class="stat-icon">₹</span>
-            </div>
+            <div class="stat-top"><span>Pending Amount</span></div>
             <div class="stat-value" id="paymentPageAmount">—</div>
-            <div class="stat-foot">Submitted amount</div>
           </article>
-
           <article class="stat-card">
-            <div class="stat-top">
-              <span>Queue Status</span>
-              <span class="stat-icon">▣</span>
-            </div>
-            <div class="stat-value status-value" id="queueStatus">—</div>
-            <div class="stat-foot">Current verification queue</div>
+            <div class="stat-top"><span>Queue Status</span></div>
+            <div class="stat-value" id="queueStatus">—</div>
           </article>
-
         </div>
 
         <article class="panel table-panel">
-
           <div class="panel-heading">
             <div>
               <h2>Pending Payment Submissions</h2>
-              <p>Review the payment details and attached proof.</p>
+              <p>Review payment details and attached proof.</p>
             </div>
-
-            <span class="subtle-tag" id="tableRecordCount">— records</span>
+            <span id="tableRecordCount">— records</span>
           </div>
 
           <div class="toolbar">
-
-            <input
-              type="search"
-              id="paymentSearch"
-              placeholder="Search reference, member or category..."
-              aria-label="Search payments"
-            >
-
-            <select id="categoryFilter" aria-label="Filter by category">
+            <input type="search" id="paymentSearch" placeholder="Search reference, member or category...">
+            <select id="categoryFilter">
               <option value="all">All categories</option>
             </select>
-
           </div>
 
           <div class="table-wrap">
-            <table class="payments-table">
+            <table>
               <thead>
                 <tr>
                   <th>Reference</th>
@@ -508,72 +282,38 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-
               <tbody id="paymentsTable">
-                <tr>
-                  <td colspan="8" class="empty-cell">Loading payments...</td>
-                </tr>
+                <tr><td colspan="8">Loading payments...</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="table-footer">
-            <span>Showing pending submissions returned by the server.</span>
-            <button class="text-button" id="exportBtn" type="button">
-              Export CSV ↓
-            </button>
+            <span>Pending submissions returned by the server.</span>
+            <button class="text-button" id="exportBtn" type="button">Export CSV ↓</button>
           </div>
-
         </article>
-
       </section>
 
       <!-- REPORTS -->
       <section class="page-section" id="section-reports">
-
         <div class="section-heading">
           <div>
             <div class="eyebrow maroon-text">FINANCIAL TRANSPARENCY</div>
             <h1>Financial Reports</h1>
-            <p class="page-subtitle">
-              Review and export the available payment verification data.
-            </p>
-          </div>
-        </div>
-
-        <div class="notice-banner info-banner">
-          <span class="notice-icon">ⓘ</span>
-          <div>
-            <strong>Report data scope</strong>
-            <p>
-              The reports below use pending submissions currently returned
-              by the backend. Approved collection and historical reports
-              require additional backend data connections.
-            </p>
+            <p class="page-subtitle">Export available payment verification data.</p>
           </div>
         </div>
 
         <div class="report-grid">
-
           <article class="panel report-card">
-            <span class="report-icon">◷</span>
             <h2>Pending Payments Report</h2>
-            <p>
-              Export reference IDs, member details, contribution year,
-              category, amount and payment status.
-            </p>
-            <button class="secondary-button" id="reportExportBtn" type="button">
-              Export Pending CSV
-            </button>
+            <p>Export payment submissions awaiting verification.</p>
+            <button class="secondary-button" id="reportExportBtn" type="button">Export Pending CSV</button>
           </article>
 
           <article class="panel report-card">
-            <span class="report-icon">₹</span>
             <h2>Pending Amount Summary</h2>
-            <p>
-              Review the total number and amount of submissions
-              awaiting verification.
-            </p>
             <div class="report-number" id="reportCount">—</div>
             <small>Pending submissions</small>
             <div class="report-number" id="reportAmount">—</div>
@@ -581,55 +321,160 @@
           </article>
 
           <article class="panel report-card">
-            <span class="report-icon">▤</span>
-            <h2>Verified Collection Report</h2>
-            <p>
-              Approved collection totals and historical financial
-              reports are not connected to the current backend yet.
-            </p>
-            <span class="subtle-tag">Backend connection pending</span>
+            <h2>Auditor Reports</h2>
+            <p>Detailed financial review is available in the separate Auditor workspace as read-only data.</p>
           </article>
+        </div>
+      </section>
 
+      <!-- MY PAYMENTS -->
+      <section class="page-section" id="section-my-payments">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow maroon-text">PERSONAL FINANCES</div>
+            <h1>My Payments</h1>
+            <p class="page-subtitle">Submit your own contribution and view your payment history and receipts.</p>
+          </div>
+          <button class="secondary-button" id="refreshMyPayments" type="button">↻ Refresh</button>
+        </div>
+
+        <div class="stats-grid compact-stats">
+          <article class="stat-card">
+            <div class="stat-top"><span>Total Due</span></div>
+            <div class="stat-value" id="myTotalDue">—</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Approved Paid</span></div>
+            <div class="stat-value" id="myTotalPaid">—</div>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top"><span>Outstanding</span></div>
+            <div class="stat-value" id="myTotalOutstanding">—</div>
+          </article>
         </div>
 
         <article class="panel">
           <div class="panel-heading">
             <div>
-              <h2>Report Information</h2>
-              <p>Current data availability</p>
+              <h2>Submit a Payment</h2>
+              <p>Select one of your contribution dues and upload payment proof.</p>
             </div>
+            <span class="subtle-tag">Super Admin verifies Treasurer payments</span>
           </div>
 
-          <div class="report-info-list">
-            <div>
-              <span>Pending payment submissions</span>
-              <strong class="available-label">Available</strong>
+          <form id="myPaymentForm" class="self-form">
+            <div class="wide">
+              <label for="myDueSelect">Contribution due</label>
+              <select id="myDueSelect" required>
+                <option value="">Loading your dues...</option>
+              </select>
+              <p class="muted" id="selectedDueInfo">Only outstanding dues are available for submission.</p>
             </div>
 
             <div>
-              <span>Pending amount summary</span>
-              <strong class="available-label">Available</strong>
+              <label for="myAmount">Amount (₹)</label>
+              <input id="myAmount" type="number" min="1" step="0.01" required>
             </div>
 
             <div>
-              <span>Approved collection totals</span>
-              <strong>Not connected</strong>
+              <label for="myPaymentDate">Payment date</label>
+              <input id="myPaymentDate" type="date" required>
             </div>
 
             <div>
-              <span>Historical dues and yearly trends</span>
-              <strong>Not connected</strong>
+              <label for="myPaymentMode">Payment mode</label>
+              <select id="myPaymentMode" required>
+                <option value="">Select mode</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
             </div>
+
+            <div>
+              <label for="myProof">Payment proof (JPG/PNG/WEBP, max 4 MB)</label>
+              <input id="myProof" type="file" accept="image/jpeg,image/png,image/webp">
+            </div>
+
+            <div class="wide self-actions">
+              <button class="primary-button" id="submitMyPayment" type="submit">Submit Payment</button>
+              <span class="muted">Your own payment cannot be approved by your Treasurer account.</span>
+            </div>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>My Payment History</h2>
+              <p>All your submissions, including pending and rejected records.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th><th>Year</th><th>Category</th><th>Amount</th>
+                  <th>Date</th><th>Mode</th><th>Status</th><th>Receipt</th>
+                </tr>
+              </thead>
+              <tbody id="myHistoryTable">
+                <tr><td colspan="8">Loading history...</td></tr>
+              </tbody>
+            </table>
           </div>
         </article>
 
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>My Official Receipts</h2>
+              <p>Receipts generated for approved payments.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Receipt Number</th><th>Reference</th><th>Amount</th>
+                  <th>Payment Date</th><th>Category</th><th>Receipt</th>
+                </tr>
+              </thead>
+              <tbody id="myReceiptsTable">
+                <tr><td colspan="6">Loading receipts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <!-- MY PROFILE -->
+      <section class="page-section" id="section-my-profile">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow maroon-text">ACCOUNT DETAILS</div>
+            <h1>My Profile</h1>
+            <p class="page-subtitle">Your authenticated committee account information.</p>
+          </div>
+        </div>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Profile Information</h2>
+              <p>Profile details are read from your authorized member record.</p>
+            </div>
+          </div>
+          <div id="myProfileDetails">
+            <p class="muted">Loading profile...</p>
+          </div>
+        </article>
       </section>
 
       <footer class="footer">
         <span>Bhavkadevi Committee Portal</span>
         <span>Treasurer Workspace</span>
       </footer>
-
     </div>
   </main>
 </div>
