@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Member Dashboard | Bhavkadevi Committee Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../dashboard.css">
+  <link rel="stylesheet" href="./member-dashboard.css">
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">भा</div><div class="brand-copy"><strong>Bhavkadevi</strong><span>Committee Portal</span></div><button class="icon-button sidebar-close" id="closeSidebar" aria-label="Close menu">×</button></div>
+    <div class="portal-label">MEMBER WORKSPACE</div>
+    <nav class="navigation">
+      <button class="nav-link active" data-section="home"><span class="nav-icon">▦</span><span>My Overview</span></button>
+      <button class="nav-link" data-section="payments"><span class="nav-icon">₹</span><span>My Payments</span></button>
+      <button class="nav-link" data-section="receipts"><span class="nav-icon">▤</span><span>My Receipts</span></button>
+      <button class="nav-link" data-section="profile"><span class="nav-icon">♙</span><span>My Profile</span></button>
+    </nav>
+    <div class="sidebar-bottom"><div class="sidebar-note"><span class="note-symbol">◎</span><div><strong>Member access</strong><small>Your own records only</small></div></div><button class="nav-link logout-link" id="logoutBtn"><span class="nav-icon">↪</span><span>Sign out</span></button></div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left"><button class="icon-button menu-button" id="menuButton">☰</button><div><div class="eyebrow">BHAVKADEVI TEMPLE · SUVARNA MAHOTSAV</div><div class="breadcrumb">Committee Portal <span>/</span> <strong>Member</strong></div></div></div>
+      <div class="topbar-right"><span class="date-display" id="todayLabel"></span><div class="admin-profile"><div class="avatar" id="avatar">ME</div><div class="admin-copy"><strong id="profileName">Member</strong><span id="profileEmail">Committee member</span></div></div></div>
+    </header>
+    <div class="page-content">
+      <section class="page-section active" id="section-home">
+        <div class="welcome-row"><div><div class="eyebrow">MEMBER ACCOUNT</div><h1>Namaskar, <span class="maroon-text" id="welcomeName">Member</span></h1><p class="page-subtitle">View your contribution dues, payment history and receipts.</p></div><span class="status-chip"><span class="status-dot"></span> Member account</span></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top">Total Due <span class="stat-icon">₹</span></div><div class="stat-value" id="myDue">—</div><div class="stat-foot">Your total contribution amount</div></article>
+          <article class="stat-card"><div class="stat-top">Approved Paid <span class="stat-icon">✓</span></div><div class="stat-value" id="myPaid">—</div><div class="stat-foot">Payments approved by Treasurer / Admin</div></article>
+          <article class="stat-card"><div class="stat-top">Outstanding <span class="stat-icon">◷</span></div><div class="stat-value" id="myOutstanding">—</div><div class="stat-foot">Remaining contribution balance</div></article>
+          <article class="stat-card"><div class="stat-top">Pending Payments <span class="stat-icon">⌛</span></div><div class="stat-value" id="myPending">—</div><div class="stat-foot">Awaiting verification</div></article>
+        </div>
+        <div class="content-grid">
+          <div class="panel"><div class="panel-heading"><div><h2>My contribution summary</h2><p>Only approved payments reduce your outstanding balance.</p></div><button class="text-button" data-go="payments">View payments →</button></div><div class="table-wrap"><table><thead><tr><th>Contribution</th><th>Due</th><th>Paid</th><th>Outstanding</th></tr></thead><tbody id="myDuesRows"><tr><td colspan="4" class="empty-cell">Loading your dues…</td></tr></tbody></table></div></div>
+          <div class="panel quick-panel"><div class="panel-heading"><div><h2>Quick actions</h2><p>Manage your own contribution records.</p></div></div><button class="quick-action" data-go="payments"><span>＋</span><div><strong>Submit a payment</strong><small>Upload proof for verification</small></div><b>›</b></button><button class="quick-action" data-go="receipts"><span>▤</span><div><strong>View receipts</strong><small>Open your official receipts</small></div><b>›</b></button></div>
+        </div>
+        <div class="panel recent-panel"><div class="panel-heading"><div><h2>Recent payment activity</h2><p>Your latest submissions and verification status.</p></div><button class="text-button" data-go="payments">View all →</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Contribution</th><th>Amount</th><th>Status</th></tr></thead><tbody id="recentPayments"><tr><td colspan="5" class="empty-cell">Loading recent activity…</td></tr></tbody></table></div></div>
+      </section>
+      <section class="page-section" id="section-payments">
+        <div class="section-heading"><div><div class="eyebrow">YOUR CONTRIBUTIONS</div><h1>My Payments</h1><p class="page-subtitle">Submit a payment and track its verification status.</p></div><button class="secondary-button" id="refreshPayments">Refresh</button></div>
+        <div class="panel"><div class="panel-heading"><div><h2>Submit payment</h2><p>Use this form for your own contribution only.</p></div></div>
+          <form id="paymentForm" class="payment-form">
+            <label>Contribution due<select id="dueReference" required><option value="">Loading your dues…</option></select></label>
+            <label>Amount (₹)<input id="paymentAmount" type="number" min="1" step="0.01" required placeholder="Enter amount"></label>
+            <label>Payment date<input id="paymentDate" type="date" required></label>
+            <label>Payment mode<select id="paymentMode" required><option value="">Select mode</option><option value="UPI">UPI</option><option value="Cash">Cash</option><option value="Bank Transfer">Bank Transfer</option></select></label>
+            <label class="full-field">Payment proof (JPG, PNG or WEBP; max 4 MB)<input id="paymentProof" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+            <div class="full-field"><button class="primary-button" id="submitPayment" type="submit">Submit for verification</button><p class="form-note">Your submission will remain pending until it is verified. Do not submit the same payment more than once.</p></div>
+          </form>
+        </div>
+        <div class="panel table-panel"><div class="panel-heading"><div><h2>Payment history</h2><p>Submissions and approved transactions linked to your account.</p></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Reference</th><th>Contribution</th><th>Amount</th><th>Status</th><th>Receipt / Proof</th></tr></thead><tbody id="paymentRows"><tr><td colspan="6" class="empty-cell">Loading payment history…</td></tr></tbody></table></div></div>
+      </section>
+      <section class="page-section" id="section-receipts">
+        <div class="section-heading"><div><div class="eyebrow">YOUR DOCUMENTS</div><h1>My Receipts</h1><p class="page-subtitle">Official receipts generated for your approved payments.</p></div><button class="secondary-button" id="refreshReceipts">Refresh</button></div>
+        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>Receipt Number</th><th>Date</th><th>Contribution</th><th>Amount</th><th>Receipt</th></tr></thead><tbody id="receiptRows"><tr><td colspan="5" class="empty-cell">Loading your receipts…</td></tr></tbody></table></div></div>
+      </section>
+      <section class="page-section" id="section-profile">
+        <div class="section-heading"><div><div class="eyebrow">ACCOUNT DETAILS</div><h1>My Profile</h1><p class="page-subtitle">Your registered committee account information.</p></div></div>
+        <div class="panel profile-panel"><div class="profile-row"><span>Member name</span><strong id="profileMemberName">—</strong></div><div class="profile-row"><span>Permanent Member ID</span><strong id="profileMemberId">—</strong></div><div class="profile-row"><span>Email address</span><strong id="profileMemberEmail">—</strong></div><div class="profile-row"><span>Account role</span><strong id="profileMemberRole">General Committee Member</strong></div><p class="form-note">For corrections to registered details, contact the committee administrator. Profile editing is not enabled here.</p></div>
+      </section>
+      <footer class="footer"><span>Bhavkadevi Temple – Suvarna Mahotsav</span><span>Member workspace</span></footer>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="./member-dashboard.js"></script>
+</body>
+</html>
