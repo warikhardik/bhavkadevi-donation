@@ -1,10 +1,12 @@
 
+/* Auditor Dashboard
+   Existing audit features + personal payments + personal profile.
+   Shared backend endpoints are used.
+*/
 (() => {
   "use strict";
 
   const API_URL = "https://script.google.com/macros/s/AKfycbwp-Z01PRLhYjuiEpd6BJU7oPb2Dvq8mtl73SroAi8fU-89WYRPc7XrEb3ij2GmhH8/exec";
-
-  const LOGIN_URL = "./committee-login.html";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAcXSxClYgRLycyrnI-swlPQ1t1yIdFUzY",
@@ -17,53 +19,40 @@
 
   const $ = id => document.getElementById(id);
 
-  let currentUser = null;
+  let user = null;
   let token = "";
-  let profile = {};
+
   let overview = {};
   let members = [];
   let ledger = [];
+
   let dues = null;
   let history = [];
   let receipts = [];
 
-  const money = value =>
-    "₹" + Number(value || 0).toLocaleString("en-IN", {
+  const money = n =>
+    "₹" + Number(n || 0).toLocaleString("en-IN", {
       maximumFractionDigits: 2
     });
 
-  const esc = value =>
-    String(value ?? "").replace(/[&<>"']/g, c => ({
+  const esc = s =>
+    String(s ?? "").replace(/[&<>"']/g, c => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#39;"
-    })[c]);
+    }[c]));
 
-  function toast(message) {
-    const element = $("toast");
-    element.textContent = message;
-    element.classList.add("show");
-    setTimeout(() => element.classList.remove("show"), 3500);
-  }
-
-  function rowsFrom(data, keys) {
-    if (Array.isArray(data)) return data;
-    for (const key of keys) {
-      if (Array.isArray(data?.[key])) return data[key];
-    }
-    return [];
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    setTimeout(() => el.classList.remove("show"), 3200);
   }
 
   async function post(action, extra = {}) {
-    if (!currentUser) {
-      throw new Error("Your login session has expired. Please sign in again.");
-    }
-
-    token = await currentUser.getIdToken(true);
-
-    const response = await fetch(API_URL, {
+    const res = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "text/plain;charset=utf-8"
@@ -75,383 +64,502 @@
       })
     });
 
-    const result = await response.json();
+    const data = await res.json();
 
-    if (!response.ok || result.success === false || result.error) {
+    if (!res.ok || data.success === false || data.error) {
       throw new Error(
-        result.message || result.error || "The request could not be completed."
+        data.error || data.message || "Request failed"
       );
     }
 
-    return result.data ?? result;
+    return data.data ?? data;
   }
 
+  function rows(id, html, emptyCols, emptyText = "No records found.") {
+    $(id).innerHTML =
+      html ||
+      `<tr><td colspan="${emptyCols}" class="empty-cell">${emptyText}</td></tr>`;
+  }
+
+  function statusClass(s) {
+    s = String(s || "").toLowerCase();
+
+    if (s.includes("approv")) return "status-approved";
+    if (s.includes("reject")) return "status-rejected";
+
+    return "status-pending";
+  }
+
+  function downloadCsv(name, data) {
+    if (!data.length) {
+      toast("No records to export.");
+      return;
+    }
+
+    const keys = Object.keys(data[0]);
+
+    const csv = [
+      keys.map(k => `"${String(k).replace(/"/g, '""')}"`).join(","),
+      ...data.map(r =>
+        keys.map(k =>
+          `"${String(r[k] ?? "").replace(/"/g, '""')}"`
+        ).join(",")
+      )
+    ].join("\r\n");
+
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = name;
+    a.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  /* ----------------------------------
+     NAVIGATION
+  ---------------------------------- */
+
   function showSection(name) {
-    document.querySelectorAll(".page-section").forEach(section => {
-      section.classList.toggle(
+    const validSections = [
+      "overview",
+      "members",
+      "ledger",
+      "payments",
+      "receipts",
+      "profile"
+    ];
+
+    if (!validSections.includes(name)) return;
+
+    document.querySelectorAll(".page-section").forEach(x => {
+      x.classList.toggle(
         "active",
-        section.id === `section-${name}`
+        x.id === `section-${name}`
       );
     });
 
-    document.querySelectorAll(".nav-link[data-section]").forEach(button => {
-      button.classList.toggle(
+    document.querySelectorAll(".nav-link[data-section]").forEach(x => {
+      x.classList.toggle(
         "active",
-        button.dataset.section === name
+        x.dataset.section === name
       );
     });
 
     $("sidebar").classList.remove("mobile-open");
     $("sidebarOverlay").classList.remove("show");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
   }
 
-  function setProfile(data) {
-    profile = data?.member || data?.profile || data?.user || data || {};
-
-    const name =
-      profile.name ||
-      profile.memberName ||
-      currentUser?.displayName ||
-      "Auditor";
-
-    const email = profile.email || currentUser?.email || "";
-
-    $("profileName").textContent = name;
-    $("welcomeName").textContent = name;
-    $("profileEmail").textContent = email;
-    $("avatar").textContent = name.trim().slice(0, 2).toUpperCase();
-
-    $("profileMemberName").textContent = name;
-    $("profileMemberId").textContent = profile.memberId || "Not available";
-    $("profileMemberEmail").textContent = email;
-
-    const roleList = Array.isArray(profile.roles)
-      ? profile.roles
-      : [profile.role || "Auditor"];
-
-    $("profileMemberRole").textContent = roleList.join(", ");
-  }
-
-  function statusClass(status) {
-    const value = String(status || "").toLowerCase();
-
-    if (value.includes("approv")) return "status-approved";
-    if (value.includes("reject")) return "status-rejected";
-
-    return "status-pending";
-  }
-
-  /* AUTHORIZATION */
-
-  async function verifyAuditor() {
-    const result = await post("verifyAuditorSession");
-
-    const data = result?.member || result?.profile || result || {};
-    const roles = Array.isArray(data.roles)
-      ? data.roles.map(role => String(role).trim().toLowerCase())
-      : [];
-
-    const isAuditor = roles.some(role =>
-      role === "auditor" ||
-      role === "auditor / read-only member"
-    );
-
-    if (data.isSuperAdmin !== true && !isAuditor) {
-      throw new Error("Your account is not authorized for the Auditor dashboard.");
-    }
-
-    setProfile(data);
-  }
-
-  /* AUDIT OVERVIEW */
+  /* ----------------------------------
+     AUDITOR FINANCIAL OVERVIEW
+  ---------------------------------- */
 
   async function loadOverview() {
-    const data = await post("getAuditorFinancialOverview");
-    overview = data || {};
+    const d = await post("getAuditorFinancialOverview");
+
+    overview = d.overview || d;
 
     $("totalMembers").textContent =
-      Number(data.totalMembers ?? data.memberCount ?? 0).toLocaleString("en-IN");
+      Number(overview.totalMembers || 0).toLocaleString("en-IN");
 
-    $("totalDue").textContent = money(data.totalDue);
+    $("totalDue").textContent = money(overview.totalDue);
+    $("totalPaid").textContent = money(overview.totalPaid);
 
-    $("totalPaid").textContent = money(
-      data.totalPaid ?? data.totalApprovedPaid ?? data.approvedPaid
+    $("totalOutstanding").textContent =
+      money(overview.totalOutstanding);
+
+    const s = overview.categories || overview.summary || {};
+
+    const entries = Array.isArray(s)
+      ? s
+      : Object.entries(s).map(([name, v]) => ({
+          name,
+          ...v
+        }));
+
+    rows(
+      "summaryRows",
+      entries.map(x => `
+        <tr>
+          <td>${esc(x.name || x.category || "")}</td>
+          <td class="money">${money(x.due)}</td>
+          <td class="money">${money(x.paid)}</td>
+          <td class="money">${money(x.outstanding)}</td>
+        </tr>
+      `).join(""),
+      4,
+      "No summary available."
     );
-
-    $("totalOutstanding").textContent = money(data.totalOutstanding);
-
-    const categories = rowsFrom(data, [
-      "categories",
-      "categorySummary",
-      "summary"
-    ]);
-
-    $("categoryRows").innerHTML = categories.length
-      ? categories.map(item => `
-          <tr>
-            <td>${esc(item.category || item.label || item.name || "")}</td>
-            <td>${money(item.totalDue ?? item.due)}</td>
-            <td>${money(item.totalPaid ?? item.approvedPaid ?? item.paid)}</td>
-            <td>${money(item.totalOutstanding ?? item.outstanding)}</td>
-          </tr>
-        `).join("")
-      : `<tr><td colspan="4" class="empty-cell">No category summary available.</td></tr>`;
   }
 
-  /* MEMBER FINANCIAL RECORDS */
+  /* ----------------------------------
+     MEMBER RECORDS
+  ---------------------------------- */
 
   async function loadMembers() {
-    const data = await post("getAuditorMemberRecords");
-    members = rowsFrom(data, ["members", "records"]);
+    const d = await post("getAuditorMemberRecords");
+
+    members = d.members || d.records || [];
+
     renderMembers();
   }
 
   function renderMembers() {
-    const query = $("memberSearch").value.trim().toLowerCase();
+    const q = $("memberSearch").value.trim().toLowerCase();
+    const f = $("memberFilter").value;
 
-    const filtered = members.filter(member => {
-      const name = String(member.memberName || member.name || "").toLowerCase();
-      const id = String(member.memberId || "").toLowerCase();
+    const list = members.filter(m => {
+      const text =
+        `${m.memberName || m.name || ""} ${m.memberId || ""}`.toLowerCase();
 
-      return name.includes(query) || id.includes(query);
+      const out = Number(
+        m.totalOutstanding ?? m.outstanding ?? 0
+      );
+
+      return (
+        (!q || text.includes(q)) &&
+        (
+          f === "all" ||
+          (f === "outstanding" && out > 0) ||
+          (f === "clear" && out <= 0)
+        )
+      );
     });
 
-    $("memberRows").innerHTML = filtered.length
-      ? filtered.map(member => `
-          <tr>
-            <td>${esc(member.memberId || "")}</td>
-            <td>${esc(member.memberName || member.name || "")}</td>
-            <td>${money(member.totalDue ?? member.due)}</td>
-            <td>${money(member.totalPaid ?? member.approvedPaid ?? member.paid)}</td>
-            <td>${money(member.totalOutstanding ?? member.outstanding)}</td>
-          </tr>
-        `).join("")
-      : `<tr><td colspan="5" class="empty-cell">No matching member records found.</td></tr>`;
+    rows(
+      "memberRows",
+      list.map(m => `
+        <tr>
+          <td>${esc(m.memberId)}</td>
+          <td>${esc(m.memberName || m.name)}</td>
+          <td>${money(m.due2025 ?? m["2025 Due"])}</td>
+          <td>${money(m.paid2025 ?? m["2025 Paid"])}</td>
+          <td>${money(m.due2026 ?? m["2026 Due"])}</td>
+          <td>${money(m.paid2026 ?? m["2026 Paid"])}</td>
+          <td>${money(m.specialDue ?? m["Special Due"])}</td>
+          <td>${money(m.specialPaid ?? m["Special Paid"])}</td>
+          <td><strong>${money(m.totalOutstanding ?? m["Total Outstanding"])}</strong></td>
+        </tr>
+      `).join(""),
+      9
+    );
   }
 
-  /* TRANSACTION LEDGER */
+  /* ----------------------------------
+     PAYMENT LEDGER
+  ---------------------------------- */
 
   async function loadLedger() {
-    const data = await post("getAuditorLedger");
-    ledger = rowsFrom(data, ["ledger", "records", "transactions"]);
+    const d = await post("getAuditorLedger");
+
+    ledger = d.ledger || d.records || [];
+
     renderLedger();
-    renderRecentLedger();
   }
 
   function renderLedger() {
-    const query = $("ledgerSearch").value.trim().toLowerCase();
-    const statusFilter = $("ledgerStatus").value.toLowerCase();
+    const q = $("ledgerSearch").value.trim().toLowerCase();
+    const y = $("ledgerYear").value;
+    const s = $("ledgerStatus").value;
 
-    const filtered = ledger.filter(row => {
-      const status = String(
-        row.paymentStatus || row.status || ""
-      ).toLowerCase();
+    const list = ledger.filter(r => {
+      const hay =
+        `${r.referenceId || r.reference || ""} ${r.memberName || ""} ${r.memberId || ""} ${r.receiptNumber || ""}`.toLowerCase();
 
-      const searchText = [
-        row.referenceId,
-        row.memberId,
-        row.memberName,
-        row.category,
-        row.contributionYear
-      ].join(" ").toLowerCase();
+      const year = String(
+        r.contributionYear || r.year || ""
+      );
 
-      const statusMatches =
-        !statusFilter ||
-        (statusFilter === "pending"
-          ? status.includes("pending")
-          : status.includes(statusFilter));
-
-      return searchText.includes(query) && statusMatches;
+      return (
+        (!q || hay.includes(q)) &&
+        (y === "all" || year === y) &&
+        (
+          s === "all" ||
+          String(r.paymentStatus || r.status || "") === s
+        )
+      );
     });
 
-    $("ledgerRows").innerHTML = filtered.length
-      ? filtered.map(row => {
-          const receipt =
-            row.receiptLink ||
-            row.receiptPdfLink ||
-            row.receiptUrl ||
-            "";
+    rows(
+      "ledgerRows",
+      list.map(r => {
+        const proof = r.proofLink || r.proofUrl;
+        const receipt = r.receiptLink || r.receiptUrl;
 
-          return `
-            <tr>
-              <td>${esc(row.paymentDate || row.date || row.submittedAt || "")}</td>
-              <td>${esc(row.referenceId || "")}</td>
-              <td>${esc(row.memberId || "")}</td>
-              <td>${esc(row.memberName || "")}</td>
-              <td>${esc(row.category || row.contributionYear || "")}</td>
-              <td>${money(row.amount ?? row.paymentAmount)}</td>
-              <td>${esc(row.paymentMode || "")}</td>
-              <td class="${statusClass(row.paymentStatus || row.status)}">
-                ${esc(row.paymentStatus || row.status || "")}
-              </td>
-              <td>
-                ${receipt
-                  ? `<a class="table-link" target="_blank" rel="noopener noreferrer" href="${esc(receipt)}">Open</a>`
-                  : "—"}
-              </td>
-            </tr>
-          `;
-        }).join("")
-      : `<tr><td colspan="9" class="empty-cell">No matching transactions found.</td></tr>`;
+        return `
+          <tr>
+            <td>${esc(r.paymentDate || r.date || "")}</td>
+            <td>${esc(r.referenceId || r.reference || "")}</td>
+            <td>${esc(r.memberName || r.memberId || "")}</td>
+            <td>${esc(r.contributionYear || r.year || "")}</td>
+            <td>${esc(r.category || "")}</td>
+            <td>${money(r.amount ?? r.paymentAmount)}</td>
+            <td>${esc(r.paymentMode || r.mode || "")}</td>
+            <td class="${statusClass(r.paymentStatus || r.status)}">
+              ${esc(r.paymentStatus || r.status || "")}
+            </td>
+            <td>
+              ${
+                receipt
+                  ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(receipt)}">Receipt</a>`
+                  : proof
+                    ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(proof)}">Proof</a>`
+                    : "—"
+              }
+            </td>
+          </tr>
+        `;
+      }).join(""),
+      9
+    );
   }
 
-  function renderRecentLedger() {
-    $("recentLedger").innerHTML = ledger.slice(0, 5).map(row => `
-      <tr>
-        <td>${esc(row.paymentDate || row.date || row.submittedAt || "")}</td>
-        <td>${esc(row.referenceId || "")}</td>
-        <td>${esc(row.memberName || "")}</td>
-        <td>${esc(row.category || row.contributionYear || "")}</td>
-        <td>${money(row.amount ?? row.paymentAmount)}</td>
-        <td class="${statusClass(row.paymentStatus || row.status)}">
-          ${esc(row.paymentStatus || row.status || "")}
-        </td>
-      </tr>
-    `).join("") ||
-    `<tr><td colspan="6" class="empty-cell">No recent transactions found.</td></tr>`;
+  /* ----------------------------------
+     PERSONAL PROFILE
+  ---------------------------------- */
+
+  function renderProfile(profile = {}) {
+    const name =
+      profile.memberName ||
+      profile.name ||
+      user?.displayName ||
+      "Auditor";
+
+    $("profileName").textContent = name;
+    $("profileEmail").textContent = user?.email || "";
+
+    $("avatar").textContent =
+      name.trim().slice(0, 2).toUpperCase();
+
+    $("profileMemberName").textContent = name;
+
+    $("profileMemberId").textContent =
+      profile.memberId || "Not linked";
+
+    $("profileMemberEmail").textContent =
+      user?.email || "—";
+
+    const roles = profile.roles || ["Auditor"];
+
+    $("profileMemberRole").textContent =
+      Array.isArray(roles) ? roles.join(", ") : String(roles);
   }
 
-  /* PERSONAL DUES AND PAYMENTS */
+  async function loadProfile() {
+    const d = await post("getMemberDues");
 
-  function getDuesList() {
-    const list = dues?.dues || dues?.items || [];
+    dues = d;
 
-    if (Array.isArray(list)) return list;
-
-    return Object.entries(list).map(([key, value]) => ({
-      referenceId: key,
-      ...value
-    }));
+    renderProfile(d);
+    renderDues();
   }
 
-  function renderMyDues() {
-    const list = getDuesList();
+  /* ----------------------------------
+     PERSONAL PAYMENT DUES
+  ---------------------------------- */
 
-    const totalDue = Number(
-      dues?.totalDue ??
-      list.reduce((sum, item) => sum + Number(item.due ?? item.originalDue ?? 0), 0)
+  function duesList() {
+    const d = dues?.dues || dues?.items || [];
+
+    return Array.isArray(d)
+      ? d
+      : Object.entries(d).map(([key, v]) => ({
+          referenceId: key,
+          ...v
+        }));
+  }
+
+  function renderDues() {
+    const list = duesList();
+
+    const due = list.reduce(
+      (a, x) => a + Number(x.due ?? x.originalDue ?? 0),
+      0
     );
 
-    const totalPaid = Number(
-      dues?.totalPaid ??
-      list.reduce((sum, item) => sum + Number(item.paid ?? item.approvedPaid ?? 0), 0)
+    const paid = list.reduce(
+      (a, x) => a + Number(x.paid ?? x.approvedPaid ?? 0),
+      0
     );
 
-    const totalOutstanding = Number(
-      dues?.totalOutstanding ??
-      list.reduce((sum, item) => sum + Number(item.outstanding || 0), 0)
+    const outstanding = list.reduce(
+      (a, x) => a + Number(
+        x.outstanding ??
+        Math.max(0, Number(x.due ?? x.originalDue ?? 0) -
+        Number(x.paid ?? x.approvedPaid ?? 0))
+      ),
+      0
     );
 
-    $("myDue").textContent = money(totalDue);
-    $("myPaid").textContent = money(totalPaid);
-    $("myOutstanding").textContent = money(totalOutstanding);
+    $("myDue").textContent =
+      money(dues?.totalDue ?? due);
+
+    $("myPaid").textContent =
+      money(dues?.totalPaid ?? paid);
+
+    $("myOutstanding").textContent =
+      money(dues?.totalOutstanding ?? outstanding);
+
+    $("myPending").textContent = String(
+      history.filter(x =>
+        String(x.paymentStatus || x.status || "")
+          .toLowerCase()
+          .includes("pending")
+      ).length
+    );
+
+    $("myDuesRows").innerHTML = list.length
+      ? list.map(x => `
+          <tr>
+            <td>${esc(x.label || x.category || x.referenceId || "Contribution")}</td>
+            <td>${money(x.due ?? x.originalDue)}</td>
+            <td>${money(x.paid ?? x.approvedPaid)}</td>
+            <td>${money(x.outstanding)}</td>
+          </tr>
+        `).join("")
+      : `
+          <tr>
+            <td colspan="4" class="empty-cell">
+              No contribution dues are linked to your account yet.
+            </td>
+          </tr>
+        `;
 
     const select = $("dueReference");
-    select.innerHTML = `<option value="">Select contribution due</option>`;
 
-    list.filter(item => Number(item.outstanding || 0) > 0)
-      .forEach(item => {
-        const option = document.createElement("option");
+    select.innerHTML =
+      '<option value="">Select contribution due</option>';
 
-        option.value = item.dueReferenceId || item.referenceId;
-        option.textContent =
-          `${item.label || item.category || "Contribution"} — Outstanding ${money(item.outstanding)}`;
+    list
+      .filter(x => Number(x.outstanding || 0) > 0)
+      .forEach(x => {
+        const opt = document.createElement("option");
 
-        option.dataset.outstanding = String(item.outstanding);
-        select.appendChild(option);
+        opt.value =
+          x.referenceId ||
+          x.dueReferenceId ||
+          x.category;
+
+        opt.textContent =
+          `${x.label || x.category || "Contribution"} — Outstanding ${money(x.outstanding)}`;
+
+        opt.dataset.outstanding =
+          String(x.outstanding);
+
+        select.appendChild(opt);
       });
-
-    if (!select.options.length || select.options.length === 1) {
-      select.innerHTML = `<option value="">No outstanding contribution available</option>`;
-    }
   }
 
-  function renderMyHistory() {
-    const pending = history.filter(item =>
-      String(item.paymentStatus || item.status || "")
+  /* ----------------------------------
+     PERSONAL PAYMENT HISTORY
+  ---------------------------------- */
+
+  async function loadHistory() {
+    const d = await post("getMyPaymentHistory");
+
+    history = d.payments || d.history || d.records || [];
+
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const pending = history.filter(x =>
+      String(x.paymentStatus || x.status || "")
         .toLowerCase()
         .includes("pending")
     ).length;
 
     $("myPending").textContent = String(pending);
 
-    $("paymentRows").innerHTML = history.map(item => {
-      const status = item.paymentStatus || item.status || "";
-      const receipt = item.receiptLink || item.receiptUrl || "";
-      const proof = item.proofLink || item.proofUrl || "";
+    const html = history.map(x => {
+      const s = x.paymentStatus || x.status || "";
+      const proof = x.proofLink || x.proofUrl;
+      const receipt = x.receiptLink || x.receiptUrl;
 
       return `
         <tr>
-          <td>${esc(item.paymentDate || item.date || item.submittedAt || "")}</td>
-          <td>${esc(item.referenceId || "")}</td>
-          <td>${esc(item.category || item.contributionYear || "")}</td>
-          <td>${money(item.amount || item.paymentAmount)}</td>
-          <td class="${statusClass(status)}">${esc(status)}</td>
+          <td>${esc(x.paymentDate || x.date || x.submittedAt || "")}</td>
+          <td>${esc(x.referenceId || "")}</td>
+          <td>${esc(x.category || x.contributionYear || "")}</td>
+          <td>${money(x.amount || x.paymentAmount)}</td>
+          <td class="${statusClass(s)}">${esc(s)}</td>
           <td>
-            ${receipt
-              ? `<a class="table-link" target="_blank" rel="noopener noreferrer" href="${esc(receipt)}">Receipt</a>`
-              : proof
-                ? `<a class="table-link" target="_blank" rel="noopener noreferrer" href="${esc(proof)}">Proof</a>`
-                : "—"}
+            ${
+              receipt
+                ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(receipt)}">Receipt</a>`
+                : proof
+                  ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(proof)}">Proof</a>`
+                  : "—"
+            }
           </td>
         </tr>
       `;
-    }).join("") ||
-    `<tr><td colspan="6" class="empty-cell">No payment records found.</td></tr>`;
-  }
+    }).join("");
 
-  function renderReceipts() {
-    $("receiptRows").innerHTML = receipts.map(item => {
-      const link = item.receiptLink || item.pdfLink || item.drivePdfLink || "";
+    $("paymentRows").innerHTML =
+      html ||
+      '<tr><td colspan="6" class="empty-cell">No payment records found.</td></tr>';
 
-      return `
+    $("recentPayments").innerHTML =
+      history.slice(0, 5).map(x => `
         <tr>
-          <td>${esc(item.receiptNumber || "")}</td>
-          <td>${esc(item.paymentDate || item.date || "")}</td>
-          <td>${esc(item.category || item.contributionYear || "")}</td>
-          <td>${money(item.amount)}</td>
-          <td>
-            ${link
-              ? `<a class="table-link" target="_blank" rel="noopener noreferrer" href="${esc(link)}">Open PDF</a>`
-              : "—"}
+          <td>${esc(x.paymentDate || x.date || "")}</td>
+          <td>${esc(x.referenceId || "")}</td>
+          <td>${esc(x.category || x.contributionYear || "")}</td>
+          <td>${money(x.amount || x.paymentAmount)}</td>
+          <td class="${statusClass(x.paymentStatus || x.status)}">
+            ${esc(x.paymentStatus || x.status || "")}
           </td>
         </tr>
-      `;
-    }).join("") ||
-    `<tr><td colspan="5" class="empty-cell">No official receipts are available yet.</td></tr>`;
+      `).join("") ||
+      '<tr><td colspan="5" class="empty-cell">No recent payments.</td></tr>';
   }
 
-  async function loadDues() {
-    dues = await post("getMemberDues");
-    renderMyDues();
-  }
-
-  async function loadHistory() {
-    const data = await post("getMyPaymentHistory");
-    history = rowsFrom(data, ["history", "payments", "records"]);
-    renderMyHistory();
-  }
+  /* ----------------------------------
+     PERSONAL RECEIPTS
+  ---------------------------------- */
 
   async function loadReceipts() {
-    const data = await post("getMyReceipts");
-    receipts = rowsFrom(data, ["receipts", "records"]);
+    const d = await post("getMyReceipts");
+
+    receipts = d.receipts || d.records || [];
+
     renderReceipts();
   }
 
-  async function refreshPersonalPayments() {
-    try {
-      await Promise.all([
-        loadDues(),
-        loadHistory(),
-        loadReceipts()
-      ]);
-    } catch (error) {
-      console.error("Personal payments:", error);
-      toast(error.message);
-    }
+  function renderReceipts() {
+    $("receiptRows").innerHTML =
+      receipts.map(r => `
+        <tr>
+          <td>${esc(r.receiptNumber || "")}</td>
+          <td>${esc(r.paymentDate || r.date || "")}</td>
+          <td>${esc(r.category || r.contributionYear || "")}</td>
+          <td>${money(r.amount)}</td>
+          <td>
+            ${
+              r.receiptLink || r.pdfLink
+                ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(r.receiptLink || r.pdfLink)}">Open PDF</a>`
+                : "—"
+            }
+          </td>
+        </tr>
+      `).join("") ||
+      '<tr><td colspan="5" class="empty-cell">No official receipts have been generated for your account yet.</td></tr>';
   }
 
-  /* SUBMIT OWN PAYMENT */
+  /* ----------------------------------
+     PERSONAL PAYMENT SUBMISSION
+  ---------------------------------- */
 
   function fileToBase64(file) {
     return new Promise((resolve, reject) => {
@@ -461,47 +569,25 @@
         resolve(String(reader.result).split(",")[1]);
       };
 
-      reader.onerror = () => reject(new Error("Could not read the proof file."));
+      reader.onerror = reject;
 
       reader.readAsDataURL(file);
     });
   }
 
-  async function submitPayment(event) {
-    event.preventDefault();
+  async function submitPayment(ev) {
+    ev.preventDefault();
 
-    const button = $("submitPayment");
     const file = $("paymentProof").files[0];
-    const selected = $("dueReference").selectedOptions[0];
-
-    const amount = Number($("paymentAmount").value);
-    const paymentDate = $("paymentDate").value;
-    const paymentMode = $("paymentMode").value;
-
-    if (!selected?.value) {
-      toast("Please select a contribution due.");
-      return;
-    }
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-      toast("Enter a valid payment amount.");
-      return;
-    }
-
-    const outstanding = Number(selected.dataset.outstanding || 0);
-
-    if (amount > outstanding) {
-      toast("Amount cannot exceed the selected outstanding balance.");
-      return;
-    }
-
-    if (!paymentDate || !paymentMode) {
-      toast("Complete all required payment details.");
-      return;
-    }
+    const opt = $("dueReference").selectedOptions[0];
 
     if (!file) {
-      toast("Please select payment proof.");
+      toast("Select payment proof first.");
+      return;
+    }
+
+    if (file.size > 4 * 1024 * 1024) {
+      toast("Proof file must be 4 MB or smaller.");
       return;
     }
 
@@ -510,118 +596,187 @@
       return;
     }
 
-    if (file.size > 4 * 1024 * 1024) {
-      toast("Payment proof must be 4 MB or smaller.");
+    const amount = Number($("paymentAmount").value);
+    const outstanding = Number(opt?.dataset.outstanding || 0);
+
+    if (!opt?.value) {
+      toast("Select a contribution due.");
       return;
     }
+
+    if (!(amount > 0) || amount > outstanding) {
+      toast("Enter an amount within the selected outstanding balance.");
+      return;
+    }
+
+    const paymentDate = $("paymentDate").value;
+    const paymentMode = $("paymentMode").value;
+
+    if (!paymentDate || !paymentMode) {
+      toast("Complete all payment details.");
+      return;
+    }
+
+    const button = $("submitPayment");
 
     button.disabled = true;
     button.textContent = "Submitting…";
 
     try {
-      const base64 = await fileToBase64(file);
+      const proofBase64 = await fileToBase64(file);
 
       const result = await post("submitMemberPayment", {
-        dueReferenceId: selected.value,
+        dueReferenceId: opt.value,
         amount,
         paymentDate,
         paymentMode,
-        proof: {
-          base64,
-          name: file.name,
-          mimeType: file.type
-        }
+        proofBase64,
+        proofMimeType: file.type,
+        proofFileName: file.name
       });
 
       toast(result.message || "Payment submitted for verification.");
 
       $("paymentForm").reset();
 
-      $("paymentDate").value = new Date(
-        Date.now() - new Date().getTimezoneOffset() * 60000
-      ).toISOString().slice(0, 10);
+      setTodayAsPaymentDate();
 
-      await refreshPersonalPayments();
+      await loadPersonalData();
 
-    } catch (error) {
-      console.error("Payment submission:", error);
-      toast(error.message);
+    } catch (e) {
+      toast(e.message);
+      console.error("Payment submission:", e);
+
     } finally {
       button.disabled = false;
       button.textContent = "Submit for verification";
     }
   }
 
-  /* CSV EXPORTS */
+  /* ----------------------------------
+     REFRESH FUNCTIONS
+  ---------------------------------- */
 
-  function downloadCSV(filename, data) {
-    if (!data.length) {
-      toast("No records available to export.");
-      return;
+  async function loadPersonalData() {
+    const results = await Promise.allSettled([
+      loadProfile(),
+      loadHistory(),
+      loadReceipts()
+    ]);
+
+    const failed = results.filter(x => x.status === "rejected");
+
+    if (failed.length) {
+      failed.forEach(x => console.error("Personal data:", x.reason));
+      toast("Some personal records could not load. Check backend access.");
     }
 
-    const csv = data.map(row =>
-      row.map(value =>
-        `"${String(value ?? "").replace(/"/g, '""')}"`
-      ).join(",")
-    ).join("\r\n");
+    if (dues) {
+      renderDues();
+    }
+  }
 
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8"
+  async function refreshAll() {
+    const results = await Promise.allSettled([
+      loadOverview(),
+      loadMembers(),
+      loadLedger(),
+      loadPersonalData()
+    ]);
+
+    results.forEach(x => {
+      if (x.status === "rejected") {
+        console.error("Dashboard loading:", x.reason);
+        toast(x.reason.message || "Some dashboard data could not load.");
+      }
     });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = filename;
-    link.click();
-
-    URL.revokeObjectURL(url);
   }
 
-  function exportMembers() {
-    downloadCSV("Auditor_Member_Financials.csv", [
-      ["Member ID", "Member Name", "Total Due", "Approved Paid", "Outstanding"],
-      ...members.map(item => [
-        item.memberId,
-        item.memberName || item.name,
-        item.totalDue ?? item.due,
-        item.totalPaid ?? item.approvedPaid ?? item.paid,
-        item.totalOutstanding ?? item.outstanding
-      ])
-    ]);
+  function setTodayAsPaymentDate() {
+    $("paymentDate").value =
+      new Date(
+        Date.now() - new Date().getTimezoneOffset() * 60000
+      ).toISOString().slice(0, 10);
   }
 
-  function exportLedger() {
-    downloadCSV("Auditor_Transaction_Ledger.csv", [
-      ["Date", "Reference", "Member ID", "Member Name", "Contribution", "Amount", "Mode", "Status"],
-      ...ledger.map(item => [
-        item.paymentDate || item.date || item.submittedAt,
-        item.referenceId,
-        item.memberId,
-        item.memberName,
-        item.category || item.contributionYear,
-        item.amount ?? item.paymentAmount,
-        item.paymentMode,
-        item.paymentStatus || item.status
-      ])
-    ]);
-  }
+  /* ----------------------------------
+     EVENT LISTENERS
+  ---------------------------------- */
 
-  /* EVENT LISTENERS */
-
-  function wireEvents() {
-    document.querySelectorAll("[data-section]").forEach(button => {
-      button.addEventListener("click", () => {
-        showSection(button.dataset.section);
+  function wire() {
+    document.querySelectorAll("[data-section]").forEach(b => {
+      b.addEventListener("click", () => {
+        showSection(b.dataset.section);
       });
     });
 
-    document.querySelectorAll("[data-go]").forEach(button => {
-      button.addEventListener("click", () => {
-        showSection(button.dataset.go);
+    document.querySelectorAll("[data-go]").forEach(b => {
+      b.addEventListener("click", () => {
+        const target = b.dataset.go;
+
+        if (target === "payment-submit") {
+          showSection("payments");
+
+          setTimeout(() => {
+            $("payment-submit").scrollIntoView({
+              behavior: "smooth",
+              block: "start"
+            });
+          }, 150);
+
+        } else {
+          showSection(target);
+        }
       });
+    });
+
+    $("memberSearch").addEventListener("input", renderMembers);
+    $("memberFilter").addEventListener("change", renderMembers);
+
+    ["ledgerSearch", "ledgerYear", "ledgerStatus"].forEach(id => {
+      $(id).addEventListener(
+        id === "ledgerSearch" ? "input" : "change",
+        renderLedger
+      );
+    });
+
+    $("refreshOverview").addEventListener("click", refreshAll);
+
+    $("refreshPayments").addEventListener("click", loadPersonalData);
+
+    $("refreshReceipts").addEventListener("click", async () => {
+      try {
+        await loadReceipts();
+        toast("Receipts refreshed.");
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+
+    $("refreshProfile").addEventListener("click", async () => {
+      try {
+        await loadProfile();
+        toast("Profile refreshed.");
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+
+    $("paymentForm").addEventListener("submit", submitPayment);
+
+    $("dueReference").addEventListener("change", () => {
+      const opt = $("dueReference").selectedOptions[0];
+
+      $("paymentAmount").max =
+        opt?.dataset.outstanding || "";
+    });
+
+    $("exportMembers").addEventListener("click", () => {
+      downloadCsv("auditor-member-records.csv", members);
+    });
+
+    $("exportLedger").addEventListener("click", () => {
+      downloadCsv("auditor-payment-ledger.csv", ledger);
     });
 
     $("menuButton").addEventListener("click", () => {
@@ -639,111 +794,57 @@
       $("sidebarOverlay").classList.remove("show");
     });
 
-    $("memberSearch").addEventListener("input", renderMembers);
-    $("ledgerSearch").addEventListener("input", renderLedger);
-    $("ledgerStatus").addEventListener("change", renderLedger);
-
-    $("refreshOverview").addEventListener("click", async () => {
-      try {
-        await loadOverview();
-        toast("Financial overview refreshed.");
-      } catch (error) {
-        toast(error.message);
-      }
-    });
-
-    $("refreshMembers").addEventListener("click", async () => {
-      try {
-        await loadMembers();
-        toast("Member records refreshed.");
-      } catch (error) {
-        toast(error.message);
-      }
-    });
-
-    $("refreshLedger").addEventListener("click", async () => {
-      try {
-        await loadLedger();
-        toast("Transaction ledger refreshed.");
-      } catch (error) {
-        toast(error.message);
-      }
-    });
-
-    $("refreshPayments").addEventListener("click", refreshPersonalPayments);
-    $("refreshReceipts").addEventListener("click", loadReceipts);
-
-    $("paymentForm").addEventListener("submit", submitPayment);
-
-    $("dueReference").addEventListener("change", () => {
-      const selected = $("dueReference").selectedOptions[0];
-      $("paymentAmount").max = selected?.dataset.outstanding || "";
-    });
-
-    $("exportMembers").addEventListener("click", exportMembers);
-    $("exportLedger").addEventListener("click", exportLedger);
-
     $("logoutBtn").addEventListener("click", async () => {
-      try {
-        await firebase.auth().signOut();
-        location.replace(LOGIN_URL);
-      } catch (error) {
-        toast("Unable to sign out: " + error.message);
-      }
+      await firebase.auth().signOut();
+      location.href = "../../committee-login.html";
     });
   }
 
-  /* INITIALIZATION */
+  /* ----------------------------------
+     INITIALIZATION
+  ---------------------------------- */
 
   async function start() {
     if (!firebase.apps.length) {
       firebase.initializeApp(firebaseConfig);
     }
 
-    $("todayLabel").textContent = new Date().toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric"
-    });
+    $("todayLabel").textContent =
+      new Date().toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      });
 
-    $("paymentDate").value = new Date(
-      Date.now() - new Date().getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 10);
+    setTodayAsPaymentDate();
 
-    wireEvents();
+    wire();
 
-    firebase.auth().onAuthStateChanged(async user => {
-      if (!user) {
-        location.replace(LOGIN_URL);
+    firebase.auth().onAuthStateChanged(async u => {
+      if (!u) {
+        location.replace("../../committee-login.html");
         return;
       }
 
-      currentUser = user;
-
       try {
-        await verifyAuditor();
+        user = u;
+        token = await u.getIdToken(true);
 
-        const results = await Promise.allSettled([
-          loadOverview(),
-          loadMembers(),
-          loadLedger()
-        ]);
+        const name = u.displayName || "Auditor";
 
-        results.forEach((result, index) => {
-          if (result.status === "rejected") {
-            console.error("Auditor data loading error:", index, result.reason);
-          }
-        });
+        $("profileName").textContent = name;
+        $("profileEmail").textContent = u.email || "";
+        $("avatar").textContent = name.slice(0, 2).toUpperCase();
 
-        // Personal records load when the Auditor opens My Payments.
-        showSection("home");
+        await refreshAll();
 
-      } catch (error) {
-        console.error("Auditor initialization:", error);
-        toast(error.message);
+      } catch (e) {
+        toast(e.message);
+        console.error("Dashboard initialization:", e);
       }
     });
   }
 
   start();
+
 })();
