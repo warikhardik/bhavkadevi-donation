@@ -1,0 +1,115 @@
+@import url("../dashboard.css");
+
+[hidden] {
+  display: none !important;
+}
+
+.sidebar-brand h2 {
+  font-family: "Playfair Display", serif;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 18px;
+}
+
+.sidebar-footer p {
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.sidebar-footer small {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+
+.role-badge {
+  color: #70283e;
+  background: #f2e7d4;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-weight: 700;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 850px;
+}
+
+th, td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e9e1d6;
+  font-size: 13px;
+}
+
+th {
+  color: #70283e;
+  font-weight: 700;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.btn-approve {
+  background: #286a45;
+  color: white;
+}
+
+.btn-reject {
+  background: #9b3434;
+  color: white;
+}
+
+.status-message {
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 8px;
+  background: #f5f0e8;
+}
+
+.toast:empty {
+  display: none;
+}
+
+.page-section {
+  display: none;
+}
+
+.page-section.active {
+  display: block;
+}
+
+@media (max-width: 700px) {
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
