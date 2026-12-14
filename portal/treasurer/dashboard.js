@@ -335,14 +335,30 @@ function exportPendingCSV() {
 $("refreshBtn").addEventListener("click", loadPendingPayments);
 $("exportBtn").addEventListener("click", exportPendingCSV);
 
+
 $("logoutBtn").addEventListener("click", async () => {
-  await signOut(auth);
-  window.location.href = "../../committee-login.html";
+  const button = $("logoutBtn");
+
+  try {
+    button.disabled = true;
+    button.textContent = "Signing out...";
+
+    await signOut(auth);
+
+    currentUser = null;
+    window.location.replace("../../committee-login.html");
+  } catch (error) {
+    console.error("Treasurer logout failed:", error);
+    showMessage("Logout failed: " + error.message, true);
+
+    button.disabled = false;
+    button.textContent = "Logout";
+  }
 });
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
-    window.location.href = "../../committee-login.html";
+    window.location.replace("../../committee-login.html");
     return;
   }
 
@@ -352,9 +368,8 @@ onAuthStateChanged(auth, async user => {
     await verifyTreasurer(user);
     await loadPendingPayments();
     showSection("overview");
-  }   catch (error) {
+  } catch (error) {
     console.error("TREASURER SESSION ERROR:", error);
     showMessage("SESSION ERROR: " + error.message, true);
-  }
   }
 });
