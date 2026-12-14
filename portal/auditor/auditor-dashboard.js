@@ -1,12 +1,14 @@
 
 /* Auditor Dashboard
-   Existing audit features + personal payments + personal profile.
-   Shared backend endpoints are used.
+   Financial audit access + personal payment and profile features.
+   Requires the corresponding secure endpoints in Payments.gs and Member.gs.
 */
+
 (() => {
   "use strict";
 
-  const API_URL = "https://script.google.com/macros/s/AKfycbwp-Z01PRLhYjuiEpd6BJU7oPb2Dvq8mtl73SroAi8fU-89WYRPc7XrEb3ij2GmhH8/exec";
+  const API_URL =
+    "https://script.google.com/macros/s/AKfycbwp-Z01PRLhYjuiEpd6BJU7oPb2Dvq8mtl73SroAi8fU-89WYRPc7XrEb3ij2GmhH8/exec";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAcXSxClYgRLycyrnI-swlPQ1t1yIdFUzY",
@@ -26,9 +28,10 @@
   let members = [];
   let ledger = [];
 
-  let dues = null;
-  let history = [];
-  let receipts = [];
+  let myDuesData = {};
+  let myDues = [];
+  let myPaymentHistory = [];
+  let myReceipts = [];
 
   const money = n =>
     "₹" + Number(n || 0).toLocaleString("en-IN", {
@@ -46,12 +49,23 @@
 
   function toast(msg) {
     const el = $("toast");
+
     el.textContent = msg;
     el.classList.add("show");
-    setTimeout(() => el.classList.remove("show"), 3200);
+
+    setTimeout(() => {
+      el.classList.remove("show");
+    }, 3200);
   }
 
   async function post(action, extra = {}) {
+    if (!user) {
+      throw new Error("Please sign in again.");
+    }
+
+    // Refresh the Firebase token before each request.
+    token = await user.getIdToken();
+
     const res = await fetch(API_URL, {
       method: "POST",
       headers: {
@@ -78,7 +92,7 @@
   function rows(id, html, emptyCols, emptyText = "No records found.") {
     $(id).innerHTML =
       html ||
-      `<tr><td colspan="${emptyCols}" class="empty-cell">${emptyText}</td></tr>`;
+      `<tr><td colspan="${emptyCols}" class="empty-cell">${esc(emptyText)}</td></tr>`;
   }
 
   function statusClass(s) {
@@ -99,7 +113,7 @@
     const keys = Object.keys(data[0]);
 
     const csv = [
-      keys.map(k => `"${String(k).replace(/"/g, '""')}"`).join(","),
+      keys.join(","),
       ...data.map(r =>
         keys.map(k =>
           `"${String(r[k] ?? "").replace(/"/g, '""')}"`
@@ -107,8 +121,8 @@
       )
     ].join("\r\n");
 
-    const blob = new Blob(["\uFEFF", csv], {
-      type: "text/csv;charset=utf-8"
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;"
     });
 
     const url = URL.createObjectURL(blob);
@@ -121,48 +135,9 @@
     URL.revokeObjectURL(url);
   }
 
-  /* ----------------------------------
-     NAVIGATION
-  ---------------------------------- */
-
-  function showSection(name) {
-    const validSections = [
-      "overview",
-      "members",
-      "ledger",
-      "payments",
-      "receipts",
-      "profile"
-    ];
-
-    if (!validSections.includes(name)) return;
-
-    document.querySelectorAll(".page-section").forEach(x => {
-      x.classList.toggle(
-        "active",
-        x.id === `section-${name}`
-      );
-    });
-
-    document.querySelectorAll(".nav-link[data-section]").forEach(x => {
-      x.classList.toggle(
-        "active",
-        x.dataset.section === name
-      );
-    });
-
-    $("sidebar").classList.remove("mobile-open");
-    $("sidebarOverlay").classList.remove("show");
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth"
-    });
-  }
-
-  /* ----------------------------------
-     AUDITOR FINANCIAL OVERVIEW
-  ---------------------------------- */
+  // ==========================================
+  // FINANCIAL OVERVIEW
+  // ==========================================
 
   async function loadOverview() {
     const d = await post("getAuditorFinancialOverview");
@@ -202,9 +177,9 @@
     );
   }
 
-  /* ----------------------------------
-     MEMBER RECORDS
-  ---------------------------------- */
+  // ==========================================
+  // MEMBER RECORDS
+  // ==========================================
 
   async function loadMembers() {
     const d = await post("getAuditorMemberRecords");
@@ -242,12 +217,12 @@
         <tr>
           <td>${esc(m.memberId)}</td>
           <td>${esc(m.memberName || m.name)}</td>
-          <td>${money(m.due2025 ?? m["2025 Due"])}</td>
-          <td>${money(m.paid2025 ?? m["2025 Paid"])}</td>
-          <td>${money(m.due2026 ?? m["2026 Due"])}</td>
-          <td>${money(m.paid2026 ?? m["2026 Paid"])}</td>
-          <td>${money(m.specialDue ?? m["Special Due"])}</td>
-          <td>${money(m.specialPaid ?? m["Special Paid"])}</td>
+          <td class="money">${money(m.due2025 ?? m["2025 Due"])}</td>
+          <td class="money">${money(m.paid2025 ?? m["2025 Paid"])}</td>
+          <td class="money">${money(m.due2026 ?? m["2026 Due"])}</td>
+          <td class="money">${money(m.paid2026 ?? m["2026 Paid"])}</td>
+          <td class="money">${money(m.specialDue ?? m["Special Due"])}</td>
+          <td class="money">${money(m.specialPaid ?? m["Special Paid"])}</td>
           <td><strong>${money(m.totalOutstanding ?? m["Total Outstanding"])}</strong></td>
         </tr>
       `).join(""),
@@ -255,9 +230,9 @@
     );
   }
 
-  /* ----------------------------------
-     PAYMENT LEDGER
-  ---------------------------------- */
+  // ==========================================
+  // PAYMENT LEDGER
+  // ==========================================
 
   async function loadLedger() {
     const d = await post("getAuditorLedger");
@@ -293,9 +268,10 @@
     rows(
       "ledgerRows",
       list.map(r => {
-        const proof = r.proofLink || r.proofUrl;
         const receipt = r.receiptLink || r.receiptUrl;
 
+        // Auditor ledger displays official receipts only.
+        // It does not expose uploaded payment proof links.
         return `
           <tr>
             <td>${esc(r.paymentDate || r.date || "")}</td>
@@ -303,7 +279,7 @@
             <td>${esc(r.memberName || r.memberId || "")}</td>
             <td>${esc(r.contributionYear || r.year || "")}</td>
             <td>${esc(r.category || "")}</td>
-            <td>${money(r.amount ?? r.paymentAmount)}</td>
+            <td class="money">${money(r.amount ?? r.paymentAmount)}</td>
             <td>${esc(r.paymentMode || r.mode || "")}</td>
             <td class="${statusClass(r.paymentStatus || r.status)}">
               ${esc(r.paymentStatus || r.status || "")}
@@ -312,9 +288,7 @@
               ${
                 receipt
                   ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(receipt)}">Receipt</a>`
-                  : proof
-                    ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(proof)}">Proof</a>`
-                    : "—"
+                  : "—"
               }
             </td>
           </tr>
@@ -324,408 +298,386 @@
     );
   }
 
-  /* ----------------------------------
-     PERSONAL PROFILE
-  ---------------------------------- */
+  // ==========================================
+  // PERSONAL DUES AND PAYMENTS
+  // ==========================================
 
-  function renderProfile(profile = {}) {
-    const name =
-      profile.memberName ||
-      profile.name ||
-      user?.displayName ||
-      "Auditor";
+  function getArray(value) {
+    if (Array.isArray(value)) return value;
 
-    $("profileName").textContent = name;
-    $("profileEmail").textContent = user?.email || "";
+    if (value && typeof value === "object") {
+      return Object.entries(value).map(([key, item]) => ({
+        referenceId: key,
+        ...(typeof item === "object" && item !== null
+          ? item
+          : { amount: item })
+      }));
+    }
 
-    $("avatar").textContent =
-      name.trim().slice(0, 2).toUpperCase();
-
-    $("profileMemberName").textContent = name;
-
-    $("profileMemberId").textContent =
-      profile.memberId || "Not linked";
-
-    $("profileMemberEmail").textContent =
-      user?.email || "—";
-
-    const roles = profile.roles || ["Auditor"];
-
-    $("profileMemberRole").textContent =
-      Array.isArray(roles) ? roles.join(", ") : String(roles);
+    return [];
   }
 
-  async function loadProfile() {
+  function getDueReference(d) {
+    return (
+      d.dueReferenceId ||
+      d.referenceId ||
+      d.id ||
+      ""
+    );
+  }
+
+  function getDueAmount(d) {
+    return Number(
+      d.outstanding ??
+      d.dueAmount ??
+      d.amount ??
+      d.balance ??
+      0
+    );
+  }
+
+  function getDueLabel(d) {
+    const year = d.contributionYear || d.year || "";
+    const category = d.category || d.name || "Contribution";
+
+    return `${category} ${year ? "(" + year + ")" : ""} — ${money(getDueAmount(d))}`;
+  }
+
+  async function loadMyDues() {
     const d = await post("getMemberDues");
 
-    dues = d;
+    myDuesData = d;
+    myDues = getArray(d.dues);
 
-    renderProfile(d);
-    renderDues();
+    $("myTotalDue").textContent = money(d.totalDue);
+    $("myTotalPaid").textContent = money(d.totalPaid);
+    $("myTotalOutstanding").textContent =
+      money(d.totalOutstanding);
+
+    const select = $("myDueReference");
+    const previousValue = select.value;
+
+    if (!myDues.length) {
+      select.innerHTML =
+        `<option value="">No contribution dues available</option>`;
+
+      return;
+    }
+
+    select.innerHTML =
+      `<option value="">Select your contribution</option>` +
+      myDues.map(item => {
+        const reference = getDueReference(item);
+
+        return `
+          <option
+            value="${esc(reference)}"
+            data-amount="${getDueAmount(item)}"
+          >
+            ${esc(getDueLabel(item))}
+          </option>
+        `;
+      }).join("");
+
+    if (previousValue) {
+      select.value = previousValue;
+    }
   }
 
-  /* ----------------------------------
-     PERSONAL PAYMENT DUES
-  ---------------------------------- */
+  async function loadMyPaymentHistory() {
+    const d = await post("getMyPaymentHistory");
 
-  function duesList() {
-    const d = dues?.dues || dues?.items || [];
+    myPaymentHistory = getArray(
+      d.history || d.records || d.payments
+    );
 
-    return Array.isArray(d)
-      ? d
-      : Object.entries(d).map(([key, v]) => ({
-          referenceId: key,
-          ...v
-        }));
+    rows(
+      "myPaymentHistoryRows",
+      myPaymentHistory.map(p => `
+        <tr>
+          <td>${esc(p.paymentDate || p.date || p.submittedAt || "")}</td>
+          <td>${esc(p.referenceId || p.reference || "")}</td>
+          <td>${esc(p.contributionYear || p.year || "")}</td>
+          <td>${esc(p.category || "")}</td>
+          <td class="money">${money(p.amount ?? p.paymentAmount)}</td>
+          <td>${esc(p.paymentMode || p.mode || "")}</td>
+          <td class="${statusClass(p.paymentStatus || p.status)}">
+            ${esc(p.paymentStatus || p.status || "Pending")}
+          </td>
+        </tr>
+      `).join(""),
+      7,
+      "No personal payment submissions found."
+    );
   }
 
-  function renderDues() {
-    const list = duesList();
+  async function loadMyReceipts() {
+    const d = await post("getMyReceipts");
 
-    const due = list.reduce(
-      (a, x) => a + Number(x.due ?? x.originalDue ?? 0),
-      0
+    myReceipts = getArray(
+      d.receipts || d.records
     );
 
-    const paid = list.reduce(
-      (a, x) => a + Number(x.paid ?? x.approvedPaid ?? 0),
-      0
-    );
+    rows(
+      "myReceiptRows",
+      myReceipts.map(r => {
+        const link =
+          r.receiptLink ||
+          r.drivePdfLink ||
+          r.pdfLink ||
+          r.url ||
+          "";
 
-    const outstanding = list.reduce(
-      (a, x) => a + Number(
-        x.outstanding ??
-        Math.max(0, Number(x.due ?? x.originalDue ?? 0) -
-        Number(x.paid ?? x.approvedPaid ?? 0))
-      ),
-      0
-    );
-
-    $("myDue").textContent =
-      money(dues?.totalDue ?? due);
-
-    $("myPaid").textContent =
-      money(dues?.totalPaid ?? paid);
-
-    $("myOutstanding").textContent =
-      money(dues?.totalOutstanding ?? outstanding);
-
-    $("myPending").textContent = String(
-      history.filter(x =>
-        String(x.paymentStatus || x.status || "")
-          .toLowerCase()
-          .includes("pending")
-      ).length
-    );
-
-    $("myDuesRows").innerHTML = list.length
-      ? list.map(x => `
+        return `
           <tr>
-            <td>${esc(x.label || x.category || x.referenceId || "Contribution")}</td>
-            <td>${money(x.due ?? x.originalDue)}</td>
-            <td>${money(x.paid ?? x.approvedPaid)}</td>
-            <td>${money(x.outstanding)}</td>
-          </tr>
-        `).join("")
-      : `
-          <tr>
-            <td colspan="4" class="empty-cell">
-              No contribution dues are linked to your account yet.
+            <td>${esc(r.receiptNumber || "")}</td>
+            <td>${esc(r.paymentDate || r.date || "")}</td>
+            <td>${esc(r.contributionYear || r.year || "")}</td>
+            <td>${esc(r.category || "")}</td>
+            <td class="money">${money(r.amount)}</td>
+            <td>
+              ${
+                link
+                  ? `<a class="table-link" href="${esc(link)}" target="_blank" rel="noopener">View Receipt</a>`
+                  : "—"
+              }
             </td>
           </tr>
         `;
-
-    const select = $("dueReference");
-
-    select.innerHTML =
-      '<option value="">Select contribution due</option>';
-
-    list
-      .filter(x => Number(x.outstanding || 0) > 0)
-      .forEach(x => {
-        const opt = document.createElement("option");
-
-        opt.value =
-          x.referenceId ||
-          x.dueReferenceId ||
-          x.category;
-
-        opt.textContent =
-          `${x.label || x.category || "Contribution"} — Outstanding ${money(x.outstanding)}`;
-
-        opt.dataset.outstanding =
-          String(x.outstanding);
-
-        select.appendChild(opt);
-      });
+      }).join(""),
+      6,
+      "No receipts available yet."
+    );
   }
 
-  /* ----------------------------------
-     PERSONAL PAYMENT HISTORY
-  ---------------------------------- */
+  function loadMyProfile() {
+    const memberId =
+      myDuesData.memberId ||
+      myDuesData.member?.memberId ||
+      "Not available";
 
-  async function loadHistory() {
-    const d = await post("getMyPaymentHistory");
+    const name =
+      myDuesData.memberName ||
+      myDuesData.member?.memberName ||
+      user?.displayName ||
+      "Auditor";
 
-    history = d.payments || d.history || d.records || [];
+    $("myProfileName").textContent = name;
+    $("myProfileEmail").textContent = user?.email || "—";
+    $("myProfileMemberId").textContent = memberId;
 
-    renderHistory();
+    const roles = myDuesData.roles;
+
+    $("myProfileRole").textContent =
+      Array.isArray(roles) && roles.length
+        ? roles.join(", ")
+        : "Auditor";
+
+    $("myProfileStatus").textContent =
+      user ? "Authenticated" : "Not authenticated";
   }
 
-  function renderHistory() {
-    const pending = history.filter(x =>
-      String(x.paymentStatus || x.status || "")
-        .toLowerCase()
-        .includes("pending")
-    ).length;
+  async function loadPersonalArea(section) {
+    try {
+      if (section === "my-profile") {
+        // Load personal dues once to retrieve member details.
+        if (!myDuesData.memberId) {
+          await loadMyDues();
+        }
 
-    $("myPending").textContent = String(pending);
+        loadMyProfile();
+        return;
+      }
 
-    const html = history.map(x => {
-      const s = x.paymentStatus || x.status || "";
-      const proof = x.proofLink || x.proofUrl;
-      const receipt = x.receiptLink || x.receiptUrl;
+      if (section === "my-payments") {
+        await Promise.all([
+          loadMyDues(),
+          loadMyPaymentHistory(),
+          loadMyReceipts()
+        ]);
 
-      return `
-        <tr>
-          <td>${esc(x.paymentDate || x.date || x.submittedAt || "")}</td>
-          <td>${esc(x.referenceId || "")}</td>
-          <td>${esc(x.category || x.contributionYear || "")}</td>
-          <td>${money(x.amount || x.paymentAmount)}</td>
-          <td class="${statusClass(s)}">${esc(s)}</td>
-          <td>
-            ${
-              receipt
-                ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(receipt)}">Receipt</a>`
-                : proof
-                  ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(proof)}">Proof</a>`
-                  : "—"
-            }
-          </td>
-        </tr>
-      `;
-    }).join("");
+        loadMyProfile();
+      }
 
-    $("paymentRows").innerHTML =
-      html ||
-      '<tr><td colspan="6" class="empty-cell">No payment records found.</td></tr>';
-
-    $("recentPayments").innerHTML =
-      history.slice(0, 5).map(x => `
-        <tr>
-          <td>${esc(x.paymentDate || x.date || "")}</td>
-          <td>${esc(x.referenceId || "")}</td>
-          <td>${esc(x.category || x.contributionYear || "")}</td>
-          <td>${money(x.amount || x.paymentAmount)}</td>
-          <td class="${statusClass(x.paymentStatus || x.status)}">
-            ${esc(x.paymentStatus || x.status || "")}
-          </td>
-        </tr>
-      `).join("") ||
-      '<tr><td colspan="5" class="empty-cell">No recent payments.</td></tr>';
+    } catch (e) {
+      console.error("Personal account loading error:", e);
+      toast(e.message || "Unable to load your personal account.");
+    }
   }
 
-  /* ----------------------------------
-     PERSONAL RECEIPTS
-  ---------------------------------- */
+  // ==========================================
+  // PAYMENT PROOF READER
+  // ==========================================
 
-  async function loadReceipts() {
-    const d = await post("getMyReceipts");
-
-    receipts = d.receipts || d.records || [];
-
-    renderReceipts();
-  }
-
-  function renderReceipts() {
-    $("receiptRows").innerHTML =
-      receipts.map(r => `
-        <tr>
-          <td>${esc(r.receiptNumber || "")}</td>
-          <td>${esc(r.paymentDate || r.date || "")}</td>
-          <td>${esc(r.category || r.contributionYear || "")}</td>
-          <td>${money(r.amount)}</td>
-          <td>
-            ${
-              r.receiptLink || r.pdfLink
-                ? `<a class="table-link" target="_blank" rel="noopener" href="${esc(r.receiptLink || r.pdfLink)}">Open PDF</a>`
-                : "—"
-            }
-          </td>
-        </tr>
-      `).join("") ||
-      '<tr><td colspan="5" class="empty-cell">No official receipts have been generated for your account yet.</td></tr>';
-  }
-
-  /* ----------------------------------
-     PERSONAL PAYMENT SUBMISSION
-  ---------------------------------- */
-
-  function fileToBase64(file) {
+  function readPaymentProof(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
 
       reader.onload = () => {
-        resolve(String(reader.result).split(",")[1]);
+        const result = String(reader.result || "");
+        const base64 = result.split(",")[1] || "";
+
+        resolve({
+          base64,
+          name: file.name,
+          mimeType: file.type
+        });
       };
 
-      reader.onerror = reject;
+      reader.onerror = () => {
+        reject(new Error("Unable to read payment proof."));
+      };
 
       reader.readAsDataURL(file);
     });
   }
 
-  async function submitPayment(ev) {
-    ev.preventDefault();
+  // ==========================================
+  // SUBMIT PERSONAL PAYMENT
+  // ==========================================
 
-    const file = $("paymentProof").files[0];
-    const opt = $("dueReference").selectedOptions[0];
+  async function submitMyPayment(event) {
+    event.preventDefault();
 
-    if (!file) {
-      toast("Select payment proof first.");
+    const dueReferenceId = $("myDueReference").value;
+    const amount = Number($("myPaymentAmount").value);
+    const paymentDate = $("myPaymentDate").value;
+    const paymentMode = $("myPaymentMode").value;
+    const file = $("myPaymentProof").files[0];
+
+    if (!dueReferenceId) {
+      toast("Please select your contribution.");
       return;
     }
 
-    if (file.size > 4 * 1024 * 1024) {
-      toast("Proof file must be 4 MB or smaller.");
+    if (!Number.isFinite(amount) || amount <= 0) {
+      toast("Please enter a valid payment amount.");
       return;
     }
-
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      toast("Use JPG, PNG or WEBP proof.");
-      return;
-    }
-
-    const amount = Number($("paymentAmount").value);
-    const outstanding = Number(opt?.dataset.outstanding || 0);
-
-    if (!opt?.value) {
-      toast("Select a contribution due.");
-      return;
-    }
-
-    if (!(amount > 0) || amount > outstanding) {
-      toast("Enter an amount within the selected outstanding balance.");
-      return;
-    }
-
-    const paymentDate = $("paymentDate").value;
-    const paymentMode = $("paymentMode").value;
 
     if (!paymentDate || !paymentMode) {
-      toast("Complete all payment details.");
+      toast("Please complete all required payment details.");
       return;
     }
 
-    const button = $("submitPayment");
+    if (file) {
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ];
+
+      if (!allowedTypes.includes(file.type)) {
+        toast("Only JPG, PNG or WEBP proof images are allowed.");
+        return;
+      }
+
+      if (file.size > 4 * 1024 * 1024) {
+        toast("Payment proof must be 4 MB or smaller.");
+        return;
+      }
+    }
+
+    const button = $("submitMyPayment");
 
     button.disabled = true;
     button.textContent = "Submitting…";
 
     try {
-      const proofBase64 = await fileToBase64(file);
-
-      const result = await post("submitMemberPayment", {
-        dueReferenceId: opt.value,
+      const payload = {
+        dueReferenceId,
         amount,
         paymentDate,
-        paymentMode,
-        proofBase64,
-        proofMimeType: file.type,
-        proofFileName: file.name
-      });
+        paymentMode
+      };
 
-      toast(result.message || "Payment submitted for verification.");
+      if (file) {
+        payload.proof = await readPaymentProof(file);
+      }
 
-      $("paymentForm").reset();
+      await post("submitMemberPayment", payload);
 
-      setTodayAsPaymentDate();
+      toast("Payment submitted successfully for verification.");
 
-      await loadPersonalData();
+      $("myPaymentForm").reset();
+
+      $("myPaymentDate").value =
+        new Date().toISOString().slice(0, 10);
+
+      await Promise.all([
+        loadMyDues(),
+        loadMyPaymentHistory(),
+        loadMyReceipts()
+      ]);
 
     } catch (e) {
-      toast(e.message);
-      console.error("Payment submission:", e);
+      console.error("Payment submission error:", e);
+      toast(e.message || "Payment submission failed.");
 
     } finally {
       button.disabled = false;
-      button.textContent = "Submit for verification";
+      button.textContent = "Submit Payment";
     }
   }
 
-  /* ----------------------------------
-     REFRESH FUNCTIONS
-  ---------------------------------- */
+  // ==========================================
+  // NAVIGATION
+  // ==========================================
 
-  async function loadPersonalData() {
-    const results = await Promise.allSettled([
-      loadProfile(),
-      loadHistory(),
-      loadReceipts()
-    ]);
+  function showSection(name) {
+    document.querySelectorAll(".page-section").forEach(x => {
+      x.classList.toggle(
+        "active",
+        x.id === `section-${name}`
+      );
+    });
 
-    const failed = results.filter(x => x.status === "rejected");
+    document.querySelectorAll(".nav-link[data-section]").forEach(x => {
+      x.classList.toggle(
+        "active",
+        x.dataset.section === name
+      );
+    });
 
-    if (failed.length) {
-      failed.forEach(x => console.error("Personal data:", x.reason));
-      toast("Some personal records could not load. Check backend access.");
-    }
-
-    if (dues) {
-      renderDues();
-    }
+    $("sidebar").classList.remove("mobile-open");
+    $("sidebarOverlay").classList.remove("show");
   }
+
+  // ==========================================
+  // REFRESH ALL AUDIT DATA
+  // ==========================================
 
   async function refreshAll() {
-    const results = await Promise.allSettled([
-      loadOverview(),
-      loadMembers(),
-      loadLedger(),
-      loadPersonalData()
-    ]);
+    try {
+      await Promise.all([
+        loadOverview(),
+        loadMembers(),
+        loadLedger()
+      ]);
 
-    results.forEach(x => {
-      if (x.status === "rejected") {
-        console.error("Dashboard loading:", x.reason);
-        toast(x.reason.message || "Some dashboard data could not load.");
-      }
-    });
+    } catch (e) {
+      toast(e.message);
+      console.error(e);
+    }
   }
 
-  function setTodayAsPaymentDate() {
-    $("paymentDate").value =
-      new Date(
-        Date.now() - new Date().getTimezoneOffset() * 60000
-      ).toISOString().slice(0, 10);
-  }
-
-  /* ----------------------------------
-     EVENT LISTENERS
-  ---------------------------------- */
+  // ==========================================
+  // EVENT LISTENERS
+  // ==========================================
 
   function wire() {
+
     document.querySelectorAll("[data-section]").forEach(b => {
-      b.addEventListener("click", () => {
-        showSection(b.dataset.section);
-      });
-    });
+      b.addEventListener("click", async () => {
+        const section = b.dataset.section;
 
-    document.querySelectorAll("[data-go]").forEach(b => {
-      b.addEventListener("click", () => {
-        const target = b.dataset.go;
+        showSection(section);
 
-        if (target === "payment-submit") {
-          showSection("payments");
-
-          setTimeout(() => {
-            $("payment-submit").scrollIntoView({
-              behavior: "smooth",
-              block: "start"
-            });
-          }, 150);
-
-        } else {
-          showSection(target);
+        if (
+          section === "my-payments" ||
+          section === "my-profile"
+        ) {
+          await loadPersonalArea(section);
         }
       });
     });
@@ -742,41 +694,45 @@
 
     $("refreshOverview").addEventListener("click", refreshAll);
 
-    $("refreshPayments").addEventListener("click", loadPersonalData);
-
-    $("refreshReceipts").addEventListener("click", async () => {
-      try {
-        await loadReceipts();
-        toast("Receipts refreshed.");
-      } catch (e) {
-        toast(e.message);
-      }
-    });
-
-    $("refreshProfile").addEventListener("click", async () => {
-      try {
-        await loadProfile();
-        toast("Profile refreshed.");
-      } catch (e) {
-        toast(e.message);
-      }
-    });
-
-    $("paymentForm").addEventListener("submit", submitPayment);
-
-    $("dueReference").addEventListener("change", () => {
-      const opt = $("dueReference").selectedOptions[0];
-
-      $("paymentAmount").max =
-        opt?.dataset.outstanding || "";
-    });
-
     $("exportMembers").addEventListener("click", () => {
       downloadCsv("auditor-member-records.csv", members);
     });
 
     $("exportLedger").addEventListener("click", () => {
       downloadCsv("auditor-payment-ledger.csv", ledger);
+    });
+
+    $("myPaymentForm").addEventListener(
+      "submit",
+      submitMyPayment
+    );
+
+    $("refreshMyPayments").addEventListener("click", async () => {
+      try {
+        await Promise.all([
+          loadMyDues(),
+          loadMyPaymentHistory(),
+          loadMyReceipts()
+        ]);
+
+        toast("Your payment information has been refreshed.");
+
+      } catch (e) {
+        toast(e.message);
+      }
+    });
+
+    $("myDueReference").addEventListener("change", () => {
+      const selected =
+        $("myDueReference").selectedOptions[0];
+
+      if (!selected || !selected.value) return;
+
+      const amount = Number(selected.dataset.amount || 0);
+
+      if (amount > 0) {
+        $("myPaymentAmount").value = amount;
+      }
     });
 
     $("menuButton").addEventListener("click", () => {
@@ -800,11 +756,12 @@
     });
   }
 
-  /* ----------------------------------
-     INITIALIZATION
-  ---------------------------------- */
+  // ==========================================
+  // START DASHBOARD
+  // ==========================================
 
   async function start() {
+
     if (!firebase.apps.length) {
       firebase.initializeApp(firebaseConfig);
     }
@@ -816,11 +773,13 @@
         year: "numeric"
       });
 
-    setTodayAsPaymentDate();
+    $("myPaymentDate").value =
+      new Date().toISOString().slice(0, 10);
 
     wire();
 
     firebase.auth().onAuthStateChanged(async u => {
+
       if (!u) {
         location.replace("../../committee-login.html");
         return;
@@ -840,7 +799,7 @@
 
       } catch (e) {
         toast(e.message);
-        console.error("Dashboard initialization:", e);
+        console.error(e);
       }
     });
   }
