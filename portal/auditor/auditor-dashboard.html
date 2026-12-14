@@ -5,91 +5,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Auditor Dashboard | Bhavkadevi Committee Portal</title>
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="../dashboard.css">
   <link rel="stylesheet" href="./auditor-dashboard.css">
 </head>
-
 <body>
 <div class="app-shell" id="appShell">
-
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="brand-mark">भा</div>
-      <div class="brand-copy">
-        <strong>Bhavkadevi</strong>
-        <span>Committee Portal</span>
-      </div>
+      <div class="brand-copy"><strong>Bhavkadevi</strong><span>Committee Portal</span></div>
       <button class="icon-button sidebar-close" id="closeSidebar" aria-label="Close menu">×</button>
     </div>
-
     <div class="portal-label">AUDITOR WORKSPACE</div>
-
     <nav class="navigation">
-      <button class="nav-link active" data-section="overview">
-        <span class="nav-icon">▦</span>
-        <span>Financial Overview</span>
-      </button>
-
-      <button class="nav-link" data-section="members">
-        <span class="nav-icon">♙</span>
-        <span>Member Records</span>
-      </button>
-
-      <button class="nav-link" data-section="ledger">
-        <span class="nav-icon">▤</span>
-        <span>Payment Ledger</span>
-      </button>
-
-      <button class="nav-link" data-section="my-payments">
-        <span class="nav-icon">₹</span>
-        <span>My Payments</span>
-      </button>
-
-      <button class="nav-link" data-section="my-profile">
-        <span class="nav-icon">♙</span>
-        <span>My Profile</span>
-      </button>
+      <button class="nav-link active" data-section="overview"><span class="nav-icon">▦</span><span>Financial Overview</span></button>
+      <button class="nav-link" data-section="members"><span class="nav-icon">♙</span><span>Member Records</span></button>
+      <button class="nav-link" data-section="ledger"><span class="nav-icon">▤</span><span>Payment Ledger</span></button>
+      <button class="nav-link" data-section="myPayments"><span class="nav-icon">₹</span><span>My Payment</span></button>
+      <button class="nav-link" data-section="myProfile"><span class="nav-icon">◉</span><span>My Profile</span></button>
     </nav>
-
     <div class="sidebar-bottom">
       <div class="sidebar-note">
         <span class="note-symbol">◎</span>
-        <div>
-          <strong>Read-only access</strong>
-          <small>Financial review only</small>
-        </div>
+        <div><strong>Read-only access</strong><small>Financial review only</small></div>
       </div>
-
-      <button class="nav-link logout-link" id="logoutBtn">
-        <span class="nav-icon">↪</span>
-        <span>Sign out</span>
-      </button>
+      <button class="nav-link logout-link" id="logoutBtn"><span class="nav-icon">↪</span><span>Sign out</span></button>
     </div>
   </aside>
 
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
   <main class="main-area">
-
     <header class="topbar">
       <div class="topbar-left">
         <button class="icon-button menu-button" id="menuButton">☰</button>
-
         <div>
           <div class="eyebrow">BHAVKADEVI TEMPLE · SUVARNA MAHOTSAV</div>
-          <div class="breadcrumb">
-            Committee Portal <span>/</span> <strong>Auditor</strong>
-          </div>
+          <div class="breadcrumb">Committee Portal <span>/</span> <strong>Auditor</strong></div>
         </div>
       </div>
-
       <div class="topbar-right">
         <span class="date-display" id="todayLabel"></span>
-
         <div class="admin-profile">
           <div class="avatar" id="avatar">AU</div>
           <div class="admin-copy">
@@ -102,22 +60,16 @@
 
     <div class="page-content">
 
-      <!-- FINANCIAL OVERVIEW -->
+      <!-- EXISTING FINANCIAL OVERVIEW -->
       <section class="page-section active" id="section-overview">
-
         <div class="welcome-row">
           <div>
             <div class="eyebrow">FINANCIAL CONTROL</div>
             <h1>Auditor Overview</h1>
             <p class="page-subtitle">Review member contributions and verified payment records.</p>
           </div>
-
-          <span class="status-chip">
-            <span class="status-dot"></span>
-            Read-only access
-          </span>
+          <span class="status-chip"><span class="status-dot"></span> Read-only access</span>
         </div>
-
         <div class="notice-banner info-banner">
           <span class="notice-icon">ⓘ</span>
           <div>
@@ -125,410 +77,252 @@
             <p>You can view financial records and reports. Payment approval, rejection and editing are not available in this account.</p>
           </div>
         </div>
-
         <div class="stats-grid compact-stats">
-
-          <article class="stat-card">
-            <div class="stat-top">Total Members <span class="stat-icon">♙</span></div>
-            <div class="stat-value" id="totalMembers">—</div>
-            <div class="stat-foot">Registered roster records</div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-top">Total Due <span class="stat-icon">₹</span></div>
-            <div class="stat-value" id="totalDue">—</div>
-            <div class="stat-foot">2025, 2026 and special dues</div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-top">Approved Paid <span class="stat-icon">✓</span></div>
-            <div class="stat-value" id="totalPaid">—</div>
-            <div class="stat-foot">Approved ledger entries only</div>
-          </article>
-
-          <article class="stat-card">
-            <div class="stat-top">Outstanding <span class="stat-icon">◷</span></div>
-            <div class="stat-value" id="totalOutstanding">—</div>
-            <div class="stat-foot">Remaining contribution amount</div>
-          </article>
-
+          <article class="stat-card"><div class="stat-top">Total Members <span class="stat-icon">♙</span></div><div class="stat-value" id="totalMembers">—</div><div class="stat-foot">Registered roster records</div></article>
+          <article class="stat-card"><div class="stat-top">Total Due <span class="stat-icon">₹</span></div><div class="stat-value" id="totalDue">—</div><div class="stat-foot">2025, 2026 and special dues</div></article>
+          <article class="stat-card"><div class="stat-top">Approved Paid <span class="stat-icon">✓</span></div><div class="stat-value" id="totalPaid">—</div><div class="stat-foot">Approved ledger entries only</div></article>
+          <article class="stat-card"><div class="stat-top">Outstanding <span class="stat-icon">◷</span></div><div class="stat-value" id="totalOutstanding">—</div><div class="stat-foot">Remaining contribution amount</div></article>
         </div>
-
         <div class="panel">
           <div class="panel-heading">
-            <div>
-              <h2>Financial summary</h2>
-              <p>Totals returned by the secure portal backend.</p>
-            </div>
+            <div><h2>Financial summary</h2><p>Totals returned by the secure portal backend.</p></div>
             <button class="secondary-button" id="refreshOverview">Refresh</button>
           </div>
-
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Contribution</th>
-                  <th>Due</th>
-                  <th>Approved Paid</th>
-                  <th>Outstanding</th>
-                </tr>
-              </thead>
-              <tbody id="summaryRows">
-                <tr><td colspan="4" class="empty-cell">Loading financial summary…</td></tr>
-              </tbody>
+              <thead><tr><th>Contribution</th><th>Due</th><th>Approved Paid</th><th>Outstanding</th></tr></thead>
+              <tbody id="summaryRows"><tr><td colspan="4" class="empty-cell">Loading financial summary…</td></tr></tbody>
             </table>
           </div>
         </div>
-
       </section>
 
-      <!-- MEMBER RECORDS -->
+      <!-- EXISTING MEMBER RECORDS -->
       <section class="page-section" id="section-members">
-
         <div class="section-heading">
-          <div>
-            <div class="eyebrow">ROSTER REVIEW</div>
-            <h1>Member Financial Records</h1>
-            <p class="page-subtitle">Read-only member-wise contribution summary.</p>
-          </div>
-
+          <div><div class="eyebrow">ROSTER REVIEW</div><h1>Member Financial Records</h1><p class="page-subtitle">Read-only member-wise contribution summary.</p></div>
           <button class="secondary-button" id="exportMembers">Export CSV</button>
         </div>
-
         <div class="toolbar">
           <input id="memberSearch" type="search" placeholder="Search by member name or ID">
-
-          <select id="memberFilter">
-            <option value="all">All members</option>
-            <option value="outstanding">Outstanding balance</option>
-            <option value="clear">No outstanding balance</option>
-          </select>
+          <select id="memberFilter"><option value="all">All members</option><option value="outstanding">Outstanding balance</option><option value="clear">No outstanding balance</option></select>
         </div>
-
         <div class="panel table-panel">
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Member ID</th>
-                  <th>Member Name</th>
-                  <th>2025 Due</th>
-                  <th>2025 Paid</th>
-                  <th>2026 Due</th>
-                  <th>2026 Paid</th>
-                  <th>Special Due</th>
-                  <th>Special Paid</th>
-                  <th>Total Outstanding</th>
-                </tr>
-              </thead>
-
-              <tbody id="memberRows">
-                <tr><td colspan="9" class="empty-cell">Loading member records…</td></tr>
-              </tbody>
+              <thead><tr><th>Member ID</th><th>Member Name</th><th>2025 Due</th><th>2025 Paid</th><th>2026 Due</th><th>2026 Paid</th><th>Special Due</th><th>Special Paid</th><th>Total Outstanding</th></tr></thead>
+              <tbody id="memberRows"><tr><td colspan="9" class="empty-cell">Loading member records…</td></tr></tbody>
             </table>
           </div>
         </div>
-
       </section>
 
-      <!-- PAYMENT LEDGER -->
+      <!-- EXISTING PAYMENT LEDGER -->
       <section class="page-section" id="section-ledger">
-
         <div class="section-heading">
-          <div>
-            <div class="eyebrow">TRANSACTION REVIEW</div>
-            <h1>Payment Ledger</h1>
-            <p class="page-subtitle">Review payment submissions and ledger entries. No changes can be made here.</p>
-          </div>
-
+          <div><div class="eyebrow">TRANSACTION REVIEW</div><h1>Payment Ledger</h1><p class="page-subtitle">Review payment submissions and ledger entries. No changes can be made here.</p></div>
           <button class="secondary-button" id="exportLedger">Export CSV</button>
         </div>
-
         <div class="toolbar">
           <input id="ledgerSearch" type="search" placeholder="Search member, reference or receipt">
-
-          <select id="ledgerYear">
-            <option value="all">All years</option>
-            <option value="2025">2025</option>
-            <option value="2026">2026</option>
-          </select>
-
-          <select id="ledgerStatus">
-            <option value="all">All statuses</option>
-            <option value="Approved">Approved</option>
-            <option value="Pending Verification">Pending</option>
-            <option value="Rejected">Rejected</option>
-          </select>
+          <select id="ledgerYear"><option value="all">All years</option><option value="2025">2025</option><option value="2026">2026</option></select>
+          <select id="ledgerStatus"><option value="all">All statuses</option><option value="Approved">Approved</option><option value="Pending Verification">Pending</option><option value="Rejected">Rejected</option></select>
         </div>
-
         <div class="panel table-panel">
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Reference</th>
-                  <th>Member</th>
-                  <th>Year</th>
-                  <th>Category</th>
-                  <th>Amount</th>
-                  <th>Mode</th>
-                  <th>Status</th>
-                  <th>Receipt / Proof</th>
-                </tr>
-              </thead>
-
-              <tbody id="ledgerRows">
-                <tr><td colspan="9" class="empty-cell">Loading payment ledger…</td></tr>
-              </tbody>
+              <thead><tr><th>Date</th><th>Reference</th><th>Member</th><th>Year</th><th>Category</th><th>Amount</th><th>Mode</th><th>Status</th><th>Receipt / Proof</th></tr></thead>
+              <tbody id="ledgerRows"><tr><td colspan="9" class="empty-cell">Loading payment ledger…</td></tr></tbody>
             </table>
           </div>
         </div>
-
       </section>
 
-      <!-- MY PAYMENTS -->
-      <section class="page-section" id="section-my-payments">
-
-        <div class="welcome-row">
+      <!-- NEW: MY PAYMENT -->
+      <section class="page-section" id="section-myPayments">
+        <div class="section-heading">
           <div>
-            <div class="eyebrow">PERSONAL ACCOUNT</div>
+            <div class="eyebrow">PERSONAL FINANCIAL ACCOUNT</div>
             <h1>My Payments</h1>
-            <p class="page-subtitle">View your contribution dues, submit payments and access your receipts.</p>
+            <p class="page-subtitle">View your own contribution dues, submit payments and access receipts.</p>
+          </div>
+          <button class="secondary-button" id="refreshMyPayments">↻ Refresh</button>
+        </div>
+
+        <div class="notice-banner info-banner">
+          <span class="notice-icon">ⓘ</span>
+          <div>
+            <strong>Your personal payment account</strong>
+            <p>Payments submitted here will remain pending until verified by an authorised Super Admin. You cannot approve your own payments.</p>
           </div>
         </div>
 
         <div class="stats-grid compact-stats">
-
           <article class="stat-card">
-            <div class="stat-top">My Total Due <span class="stat-icon">₹</span></div>
+            <div class="stat-top">Contribution Due <span class="stat-icon">₹</span></div>
             <div class="stat-value" id="myTotalDue">—</div>
-            <div class="stat-foot">Your assigned contributions</div>
+            <div class="stat-foot">Total assigned contribution</div>
           </article>
-
           <article class="stat-card">
-            <div class="stat-top">My Approved Paid <span class="stat-icon">✓</span></div>
+            <div class="stat-top">Approved Paid <span class="stat-icon">✓</span></div>
             <div class="stat-value" id="myTotalPaid">—</div>
-            <div class="stat-foot">Approved payments only</div>
+            <div class="stat-foot">Verified payments only</div>
           </article>
-
           <article class="stat-card">
-            <div class="stat-top">My Outstanding <span class="stat-icon">◷</span></div>
-            <div class="stat-value" id="myTotalOutstanding">—</div>
-            <div class="stat-foot">Remaining contribution amount</div>
+            <div class="stat-top">Outstanding <span class="stat-icon">◷</span></div>
+            <div class="stat-value" id="myOutstanding">—</div>
+            <div class="stat-foot">Remaining contribution</div>
           </article>
-
         </div>
 
-        <!-- SUBMIT PAYMENT -->
         <div class="panel">
           <div class="panel-heading">
-            <div>
-              <h2>Submit a payment</h2>
-              <p>Submit your contribution for Treasurer verification.</p>
-            </div>
+            <div><h2>My contribution dues</h2><p>Your assigned contribution-wise payment status.</p></div>
           </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Contribution</th><th>Year</th><th>Due</th><th>Approved Paid</th><th>Outstanding</th></tr>
+              </thead>
+              <tbody id="myDuesRows">
+                <tr><td colspan="5" class="empty-cell">Loading your dues…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-          <form id="myPaymentForm" class="payment-form">
-
-            <div class="form-grid">
-
-              <div class="full-field">
-                <label for="myDueReference">Contribution / Due</label>
+        <div class="panel my-payment-form-panel">
+          <div class="panel-heading">
+            <div><h2>Submit a payment</h2><p>Submit your contribution payment for verification.</p></div>
+          </div>
+          <form id="myPaymentForm">
+            <div class="self-form-grid">
+              <div class="form-field">
+                <label for="myDueReference">Contribution due *</label>
                 <select id="myDueReference" required>
-                  <option value="">Loading your dues…</option>
+                  <option value="">Select contribution</option>
                 </select>
               </div>
-
-              <div>
-                <label for="myPaymentAmount">Payment Amount (₹)</label>
-                <input
-                  id="myPaymentAmount"
-                  type="number"
-                  min="1"
-                  step="0.01"
-                  placeholder="Enter amount"
-                  required
-                >
+              <div class="form-field">
+                <label for="myPaymentAmount">Amount (₹) *</label>
+                <input id="myPaymentAmount" type="number" min="1" step="0.01" placeholder="Enter amount" required>
+                <small id="myAmountHint">Select a contribution first.</small>
               </div>
-
-              <div>
-                <label for="myPaymentDate">Payment Date</label>
+              <div class="form-field">
+                <label for="myPaymentDate">Payment date *</label>
                 <input id="myPaymentDate" type="date" required>
               </div>
-
-              <div>
-                <label for="myPaymentMode">Payment Mode</label>
+              <div class="form-field">
+                <label for="myPaymentMode">Payment mode *</label>
                 <select id="myPaymentMode" required>
                   <option value="">Select payment mode</option>
                   <option value="UPI">UPI</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
                   <option value="Cash">Cash</option>
-                  <option value="Cheque">Cheque</option>
-                  <option value="Other">Other</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
                 </select>
               </div>
-
-              <div>
-                <label for="myPaymentProof">Payment Proof (Optional)</label>
-                <input
-                  id="myPaymentProof"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                >
-                <small class="form-note">JPG, PNG or WEBP. Maximum 4 MB.</small>
+              <div class="form-field full-field">
+                <label for="myPaymentProof">Payment proof / screenshot *</label>
+                <input id="myPaymentProof" type="file" accept="image/jpeg,image/png,image/webp" required>
+                <small>JPG, PNG or WEBP. Maximum file size: 4 MB.</small>
               </div>
-
             </div>
-
-            <div class="form-actions">
-              <button type="submit" class="primary-button" id="submitMyPayment">
-                Submit Payment
-              </button>
+            <div class="self-form-actions">
+              <button type="submit" class="primary-button" id="submitMyPayment">Submit Payment</button>
+              <span id="myPaymentMessage" role="status"></span>
             </div>
-
-            <p class="form-note">
-              Your payment will remain pending until verified by an authorised Treasurer or Super Admin.
-            </p>
-
           </form>
         </div>
 
-        <!-- PAYMENT HISTORY -->
         <div class="panel table-panel">
-
           <div class="panel-heading">
-            <div>
-              <h2>My Payment History</h2>
-              <p>Your own payment submissions and their verification status.</p>
-            </div>
-
-            <button class="secondary-button" id="refreshMyPayments">Refresh</button>
+            <div><h2>My payment history</h2><p>All payment submissions linked to your account.</p></div>
           </div>
-
           <div class="table-wrap">
             <table>
               <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Reference</th>
-                  <th>Contribution Year</th>
-                  <th>Category</th>
-                  <th>Amount</th>
-                  <th>Mode</th>
-                  <th>Status</th>
-                </tr>
+                <tr><th>Date</th><th>Reference</th><th>Contribution</th><th>Amount</th><th>Mode</th><th>Status</th><th>Proof / Receipt</th></tr>
               </thead>
-
-              <tbody id="myPaymentHistoryRows">
-                <tr><td colspan="7" class="empty-cell">Loading your payment history…</td></tr>
+              <tbody id="myHistoryRows">
+                <tr><td colspan="7" class="empty-cell">Loading payment history…</td></tr>
               </tbody>
             </table>
           </div>
-
         </div>
 
-        <!-- MY RECEIPTS -->
         <div class="panel table-panel">
-
           <div class="panel-heading">
-            <div>
-              <h2>My Receipts</h2>
-              <p>Access receipts generated for your approved payments.</p>
-            </div>
+            <div><h2>My Receipts</h2><p>Official receipts generated for your approved payments.</p></div>
           </div>
-
           <div class="table-wrap">
             <table>
               <thead>
-                <tr>
-                  <th>Receipt Number</th>
-                  <th>Date</th>
-                  <th>Contribution Year</th>
-                  <th>Category</th>
-                  <th>Amount</th>
-                  <th>Receipt</th>
-                </tr>
+                <tr><th>Receipt Number</th><th>Date</th><th>Contribution</th><th>Amount</th><th>Receipt</th></tr>
               </thead>
-
               <tbody id="myReceiptRows">
-                <tr><td colspan="6" class="empty-cell">Loading your receipts…</td></tr>
+                <tr><td colspan="5" class="empty-cell">Loading receipts…</td></tr>
               </tbody>
             </table>
           </div>
-
         </div>
-
       </section>
 
-      <!-- MY PROFILE -->
-      <section class="page-section" id="section-my-profile">
-
-        <div class="welcome-row">
+      <!-- NEW: MY PROFILE -->
+      <section class="page-section" id="section-myProfile">
+        <div class="section-heading">
           <div>
-            <div class="eyebrow">ACCOUNT INFORMATION</div>
+            <div class="eyebrow">PERSONAL ACCOUNT</div>
             <h1>My Profile</h1>
-            <p class="page-subtitle">View your registered committee account details.</p>
+            <p class="page-subtitle">Your registered committee membership and account information.</p>
           </div>
-
-          <span class="status-chip">
-            <span class="status-dot"></span>
-            Auditor Account
-          </span>
+          <button class="secondary-button" id="refreshMyProfile">↻ Refresh</button>
         </div>
 
-        <div class="panel profile-panel">
-
-          <div class="panel-heading">
+        <div class="panel my-profile-panel">
+          <div class="my-profile-header">
+            <div class="my-profile-avatar" id="myProfileAvatar">AU</div>
             <div>
-              <h2>Personal Information</h2>
-              <p>Your registered account information.</p>
+              <h2 id="myProfileName">Loading profile…</h2>
+              <span class="readonly-pill">AUDITOR ACCOUNT</span>
             </div>
           </div>
-
-          <div class="profile-details">
-
+          <div class="profile-details-grid">
             <div class="profile-detail">
-              <span>Full Name</span>
-              <strong id="myProfileName">—</strong>
+              <span>Member Name</span>
+              <strong id="myProfileMemberName">—</strong>
             </div>
-
+            <div class="profile-detail">
+              <span>Permanent Member ID</span>
+              <strong id="myProfileMemberId">—</strong>
+            </div>
             <div class="profile-detail">
               <span>Email Address</span>
               <strong id="myProfileEmail">—</strong>
             </div>
-
             <div class="profile-detail">
-              <span>Member ID</span>
-              <strong id="myProfileMemberId">—</strong>
-            </div>
-
-            <div class="profile-detail">
-              <span>Assigned Role</span>
+              <span>Account Role</span>
               <strong id="myProfileRole">Auditor</strong>
             </div>
-
+            <div class="profile-detail">
+              <span>Firebase Account UID</span>
+              <strong id="myProfileUid">—</strong>
+            </div>
             <div class="profile-detail">
               <span>Account Status</span>
-              <strong id="myProfileStatus">Authenticated</strong>
+              <strong class="profile-active">Authenticated</strong>
             </div>
-
           </div>
-
-          <p class="form-note">
-            Profile information is displayed from your authenticated portal account.
-            Contact the Super Admin if your registered details need correction.
-          </p>
-
+          <div class="profile-readonly-note">
+            <span>ⓘ</span>
+            <p>Your registered profile is displayed in read-only mode. Contact the authorised administrator if your membership information needs correction.</p>
+          </div>
         </div>
-
       </section>
 
       <footer class="footer">
         <span>Bhavkadevi Temple – Suvarna Mahotsav</span>
         <span>Auditor workspace · Read-only</span>
       </footer>
-
     </div>
   </main>
 </div>
@@ -538,6 +332,5 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="./auditor-dashboard.js"></script>
-
 </body>
 </html>
