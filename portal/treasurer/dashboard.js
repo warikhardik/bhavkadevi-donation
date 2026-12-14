@@ -1,16 +1,14 @@
 
-import { initializeApp } from
-  "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
-
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 import {
   getAuth,
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
-// ======================================
-// FIREBASE CONFIGURATION
-// ======================================
+/* =========================================================
+   1. FIREBASE CONFIGURATION
+========================================================= */
 
 const firebaseConfig = {
   apiKey: "AIzaSyAcXSxClYgRLycyrnI-swlPQ1t1yIdFUzY",
@@ -29,64 +27,29 @@ const LOGIN_URL = "../../committee-login.html";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
-// ======================================
-// APPLICATION STATE
-// ======================================
-
-let currentUser = null;
-let pendingPayments = [];
-let busy = false;
-let logoutInProgress = false;
-let authenticationInProgress = false;
-
 const $ = id => document.getElementById(id);
 
-// ======================================
-// MESSAGE
-// ======================================
+/* =========================================================
+   2. GLOBAL STATE
+========================================================= */
 
-function showMessage(message, error = false) {
-  const el = $("message");
+let currentUser = null;
+let profileData = null;
 
-  if (!el) {
-    console[error ? "error" : "log"](message);
-    return;
-  }
+let pendingPayments = [];
+let myDuesData = null;
 
-  el.textContent = message;
-  el.classList.add("show");
-  el.style.color = error ? "#9b3434" : "#286a45";
+let busy = false;
+let authenticationInProgress = false;
+let logoutInProgress = false;
 
-  clearTimeout(showMessage.timer);
+/* =========================================================
+   3. COMMON HELPERS
+========================================================= */
 
-  showMessage.timer = setTimeout(() => {
-    el.classList.remove("show");
-  }, 4500);
+function safe(value) {
+  return String(value ?? "");
 }
-
-// ======================================
-// DATE
-// ======================================
-
-function setCurrentDate() {
-  const dateElement = $("todayDate");
-
-  if (dateElement) {
-    dateElement.textContent = new Date().toLocaleDateString(
-      "en-IN",
-      {
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        year: "numeric"
-      }
-    );
-  }
-}
-
-// ======================================
-// MONEY FORMAT
-// ======================================
 
 function money(value) {
   return Number(value || 0).toLocaleString("en-IN", {
@@ -96,9 +59,48 @@ function money(value) {
   });
 }
 
-// ======================================
-// BACKEND REQUEST
-// ======================================
+function initials(name) {
+  return safe(name)
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase() || "")
+    .join("") || "TR";
+}
+
+function showMessage(message, error = false) {
+  const element = $("message");
+  if (!element) {
+    alert(message);
+    return;
+  }
+
+  element.textContent = message;
+  element.classList.add("show");
+  element.style.color = error ? "#9b3434" : "#286a45";
+
+  clearTimeout(showMessage.timer);
+
+  showMessage.timer = setTimeout(() => {
+    element.classList.remove("show");
+  }, 5000);
+}
+
+function setCurrentDate() {
+  if ($("todayDate")) {
+    $("todayDate").textContent =
+      new Date().toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      });
+  }
+}
+
+/* =========================================================
+   4. BACKEND REQUEST
+========================================================= */
 
 async function backendRequest(action, extra = {}) {
   if (!currentUser) {
@@ -109,11 +111,9 @@ async function backendRequest(action, extra = {}) {
 
   const response = await fetch(BACKEND_URL, {
     method: "POST",
-
     headers: {
       "Content-Type": "text/plain;charset=utf-8"
     },
-
     body: JSON.stringify({
       action,
       idToken,
@@ -131,12 +131,12 @@ async function backendRequest(action, extra = {}) {
     throw new Error(result.message || "Request failed.");
   }
 
-  return result.data;
+  return result.data ?? result;
 }
 
-// ======================================
-// TREASURER SESSION VERIFICATION
-// ======================================
+/* =========================================================
+   5. TREASURER AUTHENTICATION
+========================================================= */
 
 async function verifyTreasurer(user) {
   const result = await backendRequest(
@@ -144,7 +144,7 @@ async function verifyTreasurer(user) {
   );
 
   const roles = (result.roles || []).map(role =>
-    String(role || "").trim().toLowerCase()
+    safe(role).trim().toLowerCase()
   );
 
   if (
@@ -154,42 +154,40 @@ async function verifyTreasurer(user) {
     throw new Error("Treasurer access is not authorized.");
   }
 
+  profileData = result;
+
   const name = result.name || "Treasurer";
   const email = result.email || user.email || "";
 
-  if ($("userName")) {
-    $("userName").textContent = name;
-  }
-
-  if ($("userEmail")) {
-    $("userEmail").textContent = email;
-  }
-
-  if ($("topUserName")) {
-    $("topUserName").textContent = name;
-  }
-
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(part => part.charAt(0).toUpperCase())
-    .join("") || "TR";
+  if ($("userName")) $("userName").textContent = name;
+  if ($("userEmail")) $("userEmail").textContent = email;
+  if ($("topUserName")) $("topUserName").textContent = name;
 
   if ($("topAvatar")) {
-    $("topAvatar").textContent = initials;
+    $("topAvatar").textContent = initials(name);
   }
 
   if ($("sidebarAvatar")) {
-    $("sidebarAvatar").textContent = initials;
+    $("sidebarAvatar").textContent = initials(name);
   }
+
+  renderProfile();
 
   return result;
 }
 
-// ======================================
-// NAVIGATION
-// ======================================
+/* =========================================================
+   6. NAVIGATION
+========================================================= */
+
+const sectionTitles = {
+  overview: "Dashboard",
+  contributions: "Contributions",
+  payments: "Payment Verification",
+  reports: "Financial Reports",
+  "my-payments": "My Payments",
+  "my-profile": "My Profile"
+};
 
 function showSection(sectionId) {
   document.querySelectorAll(".page-section").forEach(section => {
@@ -199,32 +197,32 @@ function showSection(sectionId) {
     );
   });
 
-  document.querySelectorAll(".nav-link[data-section]").forEach(link => {
-    link.classList.toggle(
+  document.querySelectorAll(".nav-link[data-section]").forEach(button => {
+    button.classList.toggle(
       "active",
-      link.dataset.section === sectionId
+      button.dataset.section === sectionId
     );
   });
 
-  const titles = {
-    overview: "Dashboard",
-    contributions: "Contributions",
-    payments: "Payment Verification",
-    reports: "Financial Reports"
-  };
-
   if ($("breadcrumbCurrent")) {
     $("breadcrumbCurrent").textContent =
-      titles[sectionId] || "Dashboard";
+      sectionTitles[sectionId] || "Dashboard";
   }
 
   closeMobileSidebar();
+
+  if (sectionId === "my-payments") {
+    loadMyPayments();
+  }
+
+  if (sectionId === "my-profile") {
+    renderProfile();
+  }
 }
 
-document.querySelectorAll(".nav-link[data-section]").forEach(link => {
-  link.addEventListener("click", event => {
-    event.preventDefault();
-    showSection(link.dataset.section);
+document.querySelectorAll(".nav-link[data-section]").forEach(button => {
+  button.addEventListener("click", () => {
+    showSection(button.dataset.section);
   });
 });
 
@@ -234,42 +232,49 @@ document.querySelectorAll("[data-go]").forEach(button => {
   });
 });
 
-// ======================================
-// MOBILE SIDEBAR
-// ======================================
+/* =========================================================
+   7. MOBILE SIDEBAR
+========================================================= */
 
 const sidebar = $("sidebar");
-const menuButton = $("menuButton");
-const sidebarClose = $("sidebarClose");
-const sidebarOverlay = $("sidebarOverlay");
+const overlay = $("sidebarOverlay");
 
 function openMobileSidebar() {
   sidebar?.classList.add("mobile-open");
-  sidebarOverlay?.classList.add("active");
+  overlay?.classList.add("active");
 }
 
 function closeMobileSidebar() {
   sidebar?.classList.remove("mobile-open");
-  sidebarOverlay?.classList.remove("active");
+  overlay?.classList.remove("active");
 }
 
-menuButton?.addEventListener("click", openMobileSidebar);
-sidebarClose?.addEventListener("click", closeMobileSidebar);
-sidebarOverlay?.addEventListener("click", closeMobileSidebar);
+$("menuButton")?.addEventListener("click", openMobileSidebar);
+$("sidebarClose")?.addEventListener("click", closeMobileSidebar);
+overlay?.addEventListener("click", closeMobileSidebar);
 
-// ======================================
-// PAYMENT FILTERS
-// ======================================
+/* =========================================================
+   8. PAYMENT VERIFICATION
+========================================================= */
+
+function addTextCell(row, value) {
+  const cell = document.createElement("td");
+  cell.textContent = safe(value);
+  row.appendChild(cell);
+  return cell;
+}
 
 function getFilteredPayments() {
-  const search = String($("paymentSearch")?.value || "")
+  const search = safe($("paymentSearch")?.value)
     .trim()
     .toLowerCase();
 
-  const category = String($("categoryFilter")?.value || "all");
+  const category = safe(
+    $("categoryFilter")?.value || "all"
+  );
 
   return pendingPayments.filter(payment => {
-    const searchableText = [
+    const searchable = [
       payment["Reference ID"],
       payment["Member Name"],
       payment["Member ID"],
@@ -279,190 +284,139 @@ function getFilteredPayments() {
       payment["Payment Date"]
     ].join(" ").toLowerCase();
 
-    const matchesSearch =
-      !search || searchableText.includes(search);
-
-    const matchesCategory =
-      category === "all" ||
-      String(payment["Category"] || "") === category;
-
-    return matchesSearch && matchesCategory;
+    return (
+      (!search || searchable.includes(search)) &&
+      (category === "all" ||
+        safe(payment["Category"]) === category)
+    );
   });
 }
 
 function populateCategoryFilter() {
   const select = $("categoryFilter");
-
   if (!select) return;
 
-  const currentValue = select.value || "all";
+  const current = select.value || "all";
 
   const categories = [
     ...new Set(
       pendingPayments
-        .map(item => String(item["Category"] || "").trim())
+        .map(payment => safe(payment["Category"]).trim())
         .filter(Boolean)
     )
   ].sort();
 
-  select.innerHTML = "";
-
-  const allOption = document.createElement("option");
-  allOption.value = "all";
-  allOption.textContent = "All categories";
-  select.appendChild(allOption);
+  select.replaceChildren(
+    new Option("All categories", "all")
+  );
 
   categories.forEach(category => {
-    const option = document.createElement("option");
-    option.value = category;
-    option.textContent = category;
-    select.appendChild(option);
+    select.add(new Option(category, category));
   });
 
-  select.value = categories.includes(currentValue)
-    ? currentValue
+  select.value = categories.includes(current)
+    ? current
     : "all";
 }
 
-// ======================================
-// PAYMENT TABLE ROW
-// ======================================
+function createPaymentRow(payment) {
+  const row = document.createElement("tr");
 
-function createPaymentRow(payment, includeActions = true) {
-  const tr = document.createElement("tr");
-
-  const cells = [
+  [
     payment["Reference ID"],
     payment["Member Name"],
     payment["Contribution Year"],
     payment["Category"],
     money(payment["Amount"]),
     payment["Payment Date"]
-  ];
+  ].forEach(value => addTextCell(row, value));
 
-  cells.forEach(value => {
-    const td = document.createElement("td");
-    td.textContent = value == null ? "" : String(value);
-    tr.appendChild(td);
-  });
+  const proofCell = addTextCell(row, "");
+  const proofURL = safe(payment["Proof Link"]).trim();
 
-  if (!includeActions) {
-    return tr;
-  }
-
-  // PROOF LINK
-  const proofCell = document.createElement("td");
-  const proofUrl = String(payment["Proof Link"] || "").trim();
-
-  if (proofUrl) {
-    const proofLink = document.createElement("a");
-
-    proofLink.href = proofUrl;
-    proofLink.target = "_blank";
-    proofLink.rel = "noopener noreferrer";
-    proofLink.textContent = "View Proof";
-
-    proofCell.appendChild(proofLink);
+  if (proofURL) {
+    const link = document.createElement("a");
+    link.href = proofURL;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "View Proof";
+    proofCell.appendChild(link);
   } else {
     proofCell.textContent = "Not provided";
   }
 
-  tr.appendChild(proofCell);
+  const actionCell = addTextCell(row, "");
+  const actionContainer = document.createElement("div");
 
-  // ACTION BUTTONS
-  const actionsCell = document.createElement("td");
-  const actionWrap = document.createElement("div");
+  actionContainer.className = "action-buttons";
 
-  actionWrap.className = "action-buttons";
+  const referenceId = safe(payment["Reference ID"]);
 
-  const referenceId = String(payment["Reference ID"] || "");
-
-  const approve = document.createElement("button");
-
-  approve.type = "button";
-  approve.className = "btn btn-approve";
-  approve.textContent = "Approve";
-
-  approve.addEventListener("click", () => {
+  const approveButton = document.createElement("button");
+  approveButton.type = "button";
+  approveButton.className = "btn btn-approve";
+  approveButton.textContent = "Approve";
+  approveButton.addEventListener("click", () => {
     approvePayment(referenceId);
   });
 
-  const reject = document.createElement("button");
-
-  reject.type = "button";
-  reject.className = "btn btn-reject";
-  reject.textContent = "Reject";
-
-  reject.addEventListener("click", () => {
+  const rejectButton = document.createElement("button");
+  rejectButton.type = "button";
+  rejectButton.className = "btn btn-reject";
+  rejectButton.textContent = "Reject";
+  rejectButton.addEventListener("click", () => {
     rejectPayment(referenceId);
   });
 
-  actionWrap.append(approve, reject);
-  actionsCell.appendChild(actionWrap);
-  tr.appendChild(actionsCell);
+  actionContainer.append(approveButton, rejectButton);
+  actionCell.appendChild(actionContainer);
 
-  return tr;
+  return row;
 }
-
-// ======================================
-// RENDER PAYMENT TABLE
-// ======================================
 
 function renderPayments() {
   const tbody = $("paymentsTable");
-
   if (!tbody) return;
 
-  const filteredPayments = getFilteredPayments();
+  tbody.replaceChildren();
 
-  tbody.innerHTML = "";
+  const filtered = getFilteredPayments();
 
-  if (!filteredPayments.length) {
+  if (!filtered.length) {
     const row = document.createElement("tr");
-    const cell = document.createElement("td");
+    const cell = addTextCell(
+      row,
+      pendingPayments.length
+        ? "No payments match your search or filter."
+        : "No pending payments found."
+    );
 
     cell.colSpan = 8;
     cell.className = "empty-cell";
-
-    cell.textContent = pendingPayments.length
-      ? "No payments match your search or category filter."
-      : "No pending payments found.";
-
-    row.appendChild(cell);
     tbody.appendChild(row);
-
   } else {
-    filteredPayments.forEach(payment => {
-      tbody.appendChild(createPaymentRow(payment, true));
+    filtered.forEach(payment => {
+      tbody.appendChild(createPaymentRow(payment));
     });
   }
 
   if ($("tableRecordCount")) {
     $("tableRecordCount").textContent =
-      `${filteredPayments.length} of ${pendingPayments.length} records`;
+      `${filtered.length} of ${pendingPayments.length} records`;
   }
 }
 
-// ======================================
-// RECENT PAYMENTS
-// ======================================
-
 function renderRecentPayments() {
   const tbody = $("recentPaymentsTable");
-
   if (!tbody) return;
 
-  tbody.innerHTML = "";
+  tbody.replaceChildren();
 
   if (!pendingPayments.length) {
     const row = document.createElement("tr");
-    const cell = document.createElement("td");
-
+    const cell = addTextCell(row, "No pending payments found.");
     cell.colSpan = 5;
     cell.className = "empty-cell";
-    cell.textContent = "No pending payments found.";
-
-    row.appendChild(cell);
     tbody.appendChild(row);
     return;
   }
@@ -470,65 +424,49 @@ function renderRecentPayments() {
   pendingPayments.slice(0, 5).forEach(payment => {
     const row = document.createElement("tr");
 
-    const values = [
+    [
       payment["Reference ID"],
       payment["Member Name"],
       payment["Contribution Year"],
       money(payment["Amount"]),
       payment["Payment Date"]
-    ];
-
-    values.forEach(value => {
-      const cell = document.createElement("td");
-      cell.textContent = value == null ? "" : String(value);
-      row.appendChild(cell);
-    });
+    ].forEach(value => addTextCell(row, value));
 
     tbody.appendChild(row);
   });
 }
 
-// ======================================
-// SUMMARY CARDS
-// ======================================
-
 function updateSummary() {
   const count = pendingPayments.length;
 
-  const amount = pendingPayments.reduce((total, item) => {
-    return total + (Number(item["Amount"]) || 0);
-  }, 0);
+  const amount = pendingPayments.reduce(
+    (total, payment) =>
+      total + (Number(payment["Amount"]) || 0),
+    0
+  );
 
-  const formattedAmount = money(amount);
+  const formatted = money(amount);
 
   const values = {
     pendingCount: count,
-    pendingAmount: formattedAmount,
+    pendingAmount: formatted,
     reviewCount: count,
     reportCount: count,
-    reportAmount: formattedAmount,
+    reportAmount: formatted,
     pendingNavCount: count,
-    overviewPendingAmount: formattedAmount,
+    overviewPendingAmount: formatted,
     overviewPendingCount: count,
     contributionPendingCount: count,
-    contributionPendingAmount: formattedAmount,
+    contributionPendingAmount: formatted,
     paymentPageCount: count,
-    paymentPageAmount: formattedAmount,
+    paymentPageAmount: formatted,
     queueStatus: count ? "Pending" : "Clear"
   };
 
   Object.entries(values).forEach(([id, value]) => {
-    const element = $(id);
-
-    if (element) {
-      element.textContent = value;
-    }
+    if ($(id)) $(id).textContent = value;
   });
 }
-
-// ======================================
-// LOAD PENDING PAYMENTS
-// ======================================
 
 async function loadPendingPayments() {
   const tbody = $("paymentsTable");
@@ -541,7 +479,9 @@ async function loadPendingPayments() {
   try {
     const result = await backendRequest("getPendingPayments");
 
-    pendingPayments = Array.isArray(result) ? result : [];
+    pendingPayments = Array.isArray(result)
+      ? result
+      : (result.payments || []);
 
     populateCategoryFilter();
     renderPayments();
@@ -549,7 +489,7 @@ async function loadPendingPayments() {
     updateSummary();
 
   } catch (error) {
-    console.error("Payment loading error:", error);
+    console.error("Pending payment loading error:", error);
 
     if (tbody) {
       tbody.innerHTML =
@@ -560,18 +500,12 @@ async function loadPendingPayments() {
   }
 }
 
-// ======================================
-// APPROVE PAYMENT
-// ======================================
-
 async function approvePayment(referenceId) {
   if (busy || !referenceId) return;
 
-  const confirmed = confirm(
-    "Confirm approval? This will update the financial ledger and generate the official receipt."
-  );
-
-  if (!confirmed) return;
+  if (!confirm(
+    "Confirm approval? This updates the ledger and generates the official receipt."
+  )) return;
 
   busy = true;
 
@@ -588,17 +522,13 @@ async function approvePayment(referenceId) {
     await loadPendingPayments();
 
   } catch (error) {
-    console.error("Payment approval error:", error);
+    console.error(error);
     showMessage(error.message, true);
 
   } finally {
     busy = false;
   }
 }
-
-// ======================================
-// REJECT PAYMENT
-// ======================================
 
 async function rejectPayment(referenceId) {
   if (busy || !referenceId) return;
@@ -612,26 +542,26 @@ async function rejectPayment(referenceId) {
     return;
   }
 
-  const confirmed = confirm(
-    "Are you sure you want to reject this payment submission?"
-  );
-
-  if (!confirmed) return;
+  if (!confirm("Are you sure you want to reject this payment?")) {
+    return;
+  }
 
   busy = true;
 
   try {
-    await backendRequest("rejectMemberPayment", {
-      referenceId,
-      reason: reason.trim()
-    });
+    await backendRequest(
+      "rejectMemberPayment",
+      {
+        referenceId,
+        reason: reason.trim()
+      }
+    );
 
     showMessage("Payment submission rejected.");
-
     await loadPendingPayments();
 
   } catch (error) {
-    console.error("Payment rejection error:", error);
+    console.error(error);
     showMessage(error.message, true);
 
   } finally {
@@ -639,9 +569,9 @@ async function rejectPayment(referenceId) {
   }
 }
 
-// ======================================
-// CSV EXPORT
-// ======================================
+/* =========================================================
+   9. CSV EXPORT
+========================================================= */
 
 function exportPendingCSV() {
   if (!pendingPayments.length) {
@@ -661,19 +591,16 @@ function exportPendingCSV() {
     "Payment Status"
   ];
 
-  const rows = pendingPayments.map(item =>
-    headers.map(header => {
-      const value = String(item[header] ?? "");
-      return '"' + value.replace(/"/g, '""') + '"';
-    }).join(",")
+  const rows = pendingPayments.map(payment =>
+    headers.map(header =>
+      '"' + safe(payment[header]).replace(/"/g, '""') + '"'
+    ).join(",")
   );
 
-  const csv = [
-    headers.join(","),
-    ...rows
-  ].join("\r\n");
+  const csv = "\uFEFF" +
+    [headers.join(","), ...rows].join("\r\n");
 
-  const blob = new Blob(["\uFEFF" + csv], {
+  const blob = new Blob([csv], {
     type: "text/csv;charset=utf-8;"
   });
 
@@ -692,62 +619,559 @@ function exportPendingCSV() {
   showMessage("Pending payment CSV exported.");
 }
 
-// ======================================
-// BUTTON EVENTS
-// ======================================
+/* =========================================================
+   10. MY PROFILE
+========================================================= */
+
+function renderProfile() {
+  const container = $("myProfileDetails");
+  if (!container) return;
+
+  if (!profileData) {
+    container.textContent = "Profile details unavailable.";
+    return;
+  }
+
+  const fields = [
+    ["Name", profileData.name],
+    ["Email", profileData.email || currentUser?.email],
+    ["Member ID", profileData.memberId],
+    ["Role", (profileData.roles || ["Treasurer"]).join(", ")],
+    ["Account Status", "Authenticated"]
+  ];
+
+  container.replaceChildren();
+
+  fields.forEach(([label, value]) => {
+    const line = document.createElement("div");
+    line.className = "profile-list";
+
+    const labelElement = document.createElement("span");
+    labelElement.textContent = label;
+
+    const valueElement = document.createElement("strong");
+    valueElement.textContent = safe(value || "Not available");
+
+    line.append(labelElement, valueElement);
+    container.appendChild(line);
+  });
+}
+
+/* =========================================================
+   11. MY CONTRIBUTION DUES
+========================================================= */
+
+function normalizeDue(due) {
+  return {
+    ...due,
+
+    dueReferenceId:
+      due.dueReferenceId || due.referenceId || "",
+
+    label:
+      due.label ||
+      `${due.contributionYear} • ${due.category}`,
+
+    due: Number(
+      due.due ?? due.originalDue ?? 0
+    ),
+
+    paid: Number(
+      due.paid ?? due.approvedPayments ?? 0
+    ),
+
+    outstanding: Number(
+      due.outstanding ?? 0
+    )
+  };
+}
+
+function renderDues() {
+  if (!myDuesData) return;
+
+  const dues = (myDuesData.dues || []).map(normalizeDue);
+
+  const totalDue = Number(myDuesData.totalDue || 0);
+  const totalPaid = Number(myDuesData.totalPaid || 0);
+  const outstanding = Number(myDuesData.totalOutstanding || 0);
+
+  const summaryValues = {
+    myTotalDue: totalDue,
+    myTotalPaid: totalPaid,
+    myTotalOutstanding: outstanding,
+    myOutstandingSmall: outstanding
+  };
+
+  Object.entries(summaryValues).forEach(([id, value]) => {
+    if ($(id)) $(id).textContent = money(value);
+  });
+
+  const summary = $("myDuesSummary");
+
+  if (summary) {
+    summary.replaceChildren();
+
+    dues.forEach(due => {
+      const card = document.createElement("div");
+      card.className = "self-card";
+
+      const label = document.createElement("label");
+      label.textContent = due.label;
+
+      const value = document.createElement("strong");
+      value.textContent = money(due.outstanding);
+
+      const details = document.createElement("p");
+      details.className = "muted";
+      details.textContent =
+        `Due ${money(due.due)} • Approved ${money(due.paid)}`;
+
+      card.append(label, value, details);
+      summary.appendChild(card);
+    });
+
+    if (!dues.length) {
+      summary.textContent =
+        "No dues are currently listed for your account.";
+    }
+  }
+
+  const select = $("myDueSelect");
+
+  if (select) {
+    const previousValue = select.value;
+
+    select.replaceChildren(
+      new Option("Select contribution due", "")
+    );
+
+    dues
+      .filter(due =>
+        due.outstanding > 0 &&
+        due.dueReferenceId
+      )
+      .forEach(due => {
+        const option = new Option(
+          `${due.label} — Outstanding ${money(due.outstanding)}`,
+          due.dueReferenceId
+        );
+
+        option.dataset.outstanding =
+          String(due.outstanding);
+
+        select.add(option);
+      });
+
+    if (
+      [...select.options].some(
+        option => option.value === previousValue
+      )
+    ) {
+      select.value = previousValue;
+    } else if (select.options.length === 2) {
+      select.selectedIndex = 1;
+    }
+
+    updateSelectedDue();
+  }
+}
+
+function updateSelectedDue() {
+  const select = $("myDueSelect");
+  const option = select?.selectedOptions?.[0];
+  const info = $("selectedDueInfo");
+
+  if (!info) return;
+
+  if (!option || !option.value) {
+    info.textContent =
+      "Only outstanding dues are available for submission.";
+    return;
+  }
+
+  info.textContent =
+    `Outstanding balance: ${money(option.dataset.outstanding)}. Enter an amount no greater than this balance.`;
+
+  const amount = $("myAmount");
+
+  if (amount) {
+    amount.max = option.dataset.outstanding || "";
+  }
+}
+
+/* =========================================================
+   12. PAYMENT PROOF FILE
+========================================================= */
+
+async function fileToProof(file) {
+  if (!file) return null;
+
+  const allowedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Proof must be JPG, PNG or WEBP.");
+  }
+
+  if (file.size > 4 * 1024 * 1024) {
+    throw new Error("Proof image must be 4 MB or smaller.");
+  }
+
+  const base64 = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      resolve(
+        String(reader.result).split(",")[1]
+      );
+    };
+
+    reader.onerror = () => {
+      reject(new Error("Unable to read proof image."));
+    };
+
+    reader.readAsDataURL(file);
+  });
+
+  return {
+    base64,
+    mimeType: file.type,
+    name: file.name
+  };
+}
+
+/* =========================================================
+   13. MY PAYMENT HISTORY
+========================================================= */
+
+function addLinkCell(row, url, label) {
+  const cell = document.createElement("td");
+
+  if (url) {
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = label;
+
+    cell.appendChild(link);
+  } else {
+    cell.textContent = "—";
+  }
+
+  row.appendChild(cell);
+}
+
+function renderHistory(history) {
+  const tbody = $("myHistoryTable");
+  if (!tbody) return;
+
+  tbody.replaceChildren();
+
+  if (!history.length) {
+    const row = document.createElement("tr");
+    const cell = addTextCell(row, "No payment history found.");
+
+    cell.colSpan = 8;
+    cell.className = "empty-cell";
+
+    tbody.appendChild(row);
+    return;
+  }
+
+  history.forEach(item => {
+    const row = document.createElement("tr");
+
+    [
+      item.referenceId,
+      item.contributionYear,
+      item.category,
+      money(item.amount),
+      item.paymentDate,
+      item.paymentMode,
+      item.paymentStatus
+    ].forEach(value => addTextCell(row, value));
+
+    addLinkCell(
+      row,
+      item.receiptLink,
+      "View receipt"
+    );
+
+    tbody.appendChild(row);
+  });
+}
+
+/* =========================================================
+   14. MY OFFICIAL RECEIPTS
+========================================================= */
+
+function renderReceipts(receipts) {
+  const tbody = $("myReceiptsTable");
+  if (!tbody) return;
+
+  tbody.replaceChildren();
+
+  if (!receipts.length) {
+    const row = document.createElement("tr");
+    const cell = addTextCell(row, "No official receipts found yet.");
+
+    cell.colSpan = 6;
+    cell.className = "empty-cell";
+
+    tbody.appendChild(row);
+    return;
+  }
+
+  receipts.forEach(receipt => {
+    const row = document.createElement("tr");
+
+    [
+      receipt.receiptNumber,
+      receipt.referenceId,
+      money(receipt.amount),
+      receipt.paymentDate,
+      receipt.category
+    ].forEach(value => addTextCell(row, value));
+
+    addLinkCell(
+      row,
+      receipt.receiptLink,
+      "Open receipt"
+    );
+
+    tbody.appendChild(row);
+  });
+}
+
+/* =========================================================
+   15. LOAD PERSONAL PAYMENT INFORMATION
+========================================================= */
+
+async function loadMyPayments() {
+  try {
+    const [duesResult, historyResult, receiptsResult] =
+      await Promise.all([
+        backendRequest("getMemberDues"),
+        backendRequest("getMyPaymentHistory"),
+        backendRequest("getMyReceipts")
+      ]);
+
+    myDuesData = duesResult || {};
+
+    renderDues();
+
+    renderHistory(
+      Array.isArray(historyResult?.history)
+        ? historyResult.history
+        : []
+    );
+
+    renderReceipts(
+      Array.isArray(receiptsResult?.receipts)
+        ? receiptsResult.receipts
+        : []
+    );
+
+  } catch (error) {
+    console.error("My payments loading error:", error);
+
+    showMessage(
+      "Unable to load your payment details: " + error.message,
+      true
+    );
+  }
+}
+
+/* =========================================================
+   16. SUBMIT PERSONAL PAYMENT
+========================================================= */
+
+async function submitMyPayment(event) {
+  event.preventDefault();
+
+  if (busy) return;
+
+  const dueReferenceId = $("myDueSelect")?.value;
+  const amount = Number($("myAmount")?.value);
+  const paymentDate = $("myPaymentDate")?.value;
+  const paymentMode = $("myPaymentMode")?.value;
+  const proofFile = $("myProof")?.files?.[0];
+
+  const selectedOption =
+    $("myDueSelect")?.selectedOptions?.[0];
+
+  const maximumAmount = Number(
+    selectedOption?.dataset?.outstanding || 0
+  );
+
+  if (!dueReferenceId) {
+    showMessage("Select a contribution due.", true);
+    return;
+  }
+
+  if (
+    !(amount > 0) ||
+    amount > maximumAmount
+  ) {
+    showMessage(
+      `Enter an amount greater than zero and not exceeding ${money(maximumAmount)}.`,
+      true
+    );
+    return;
+  }
+
+  if (!paymentDate || !paymentMode) {
+    showMessage(
+      "Enter payment date and payment mode.",
+      true
+    );
+    return;
+  }
+
+  busy = true;
+
+  const button = $("submitMyPayment");
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Submitting...";
+  }
+
+  try {
+    const proof = await fileToProof(proofFile);
+
+    const result = await backendRequest(
+      "submitMemberPayment",
+      {
+        dueReferenceId,
+        amount,
+        paymentDate,
+        paymentMode,
+        proof
+      }
+    );
+
+    showMessage(
+      `Payment submitted. Reference: ${result.referenceId || "Created"}. Status: Pending Verification.`
+    );
+
+    $("myPaymentForm").reset();
+
+    $("myPaymentDate").value =
+      new Date().toISOString().slice(0, 10);
+
+    await loadMyPayments();
+
+  } catch (error) {
+    console.error("Payment submission error:", error);
+    showMessage(error.message, true);
+
+  } finally {
+    busy = false;
+
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Submit Payment";
+    }
+  }
+}
+
+/* =========================================================
+   17. EVENT LISTENERS
+========================================================= */
 
 $("refreshBtn")?.addEventListener("click", async () => {
   await loadPendingPayments();
   showMessage("Payment list refreshed.");
 });
 
-$("exportBtn")?.addEventListener("click", exportPendingCSV);
+$("exportBtn")?.addEventListener(
+  "click",
+  exportPendingCSV
+);
 
-$("reportExportBtn")?.addEventListener("click", exportPendingCSV);
+$("reportExportBtn")?.addEventListener(
+  "click",
+  exportPendingCSV
+);
 
-$("paymentSearch")?.addEventListener("input", renderPayments);
+$("paymentSearch")?.addEventListener(
+  "input",
+  renderPayments
+);
 
-$("categoryFilter")?.addEventListener("change", renderPayments);
+$("categoryFilter")?.addEventListener(
+  "change",
+  renderPayments
+);
 
-// ======================================
-// LOGOUT
-// ======================================
+$("refreshMyPayments")?.addEventListener(
+  "click",
+  loadMyPayments
+);
 
-const logoutBtn = $("logoutBtn");
+$("myDueSelect")?.addEventListener(
+  "change",
+  updateSelectedDue
+);
 
-if (logoutBtn) {
-  logoutBtn.addEventListener("click", async event => {
-    event.preventDefault();
-    event.stopPropagation();
+$("myPaymentForm")?.addEventListener(
+  "submit",
+  submitMyPayment
+);
 
-    if (logoutInProgress) return;
+/* =========================================================
+   18. LOGOUT
+========================================================= */
 
-    logoutInProgress = true;
-    logoutBtn.disabled = true;
-    logoutBtn.textContent = "Signing out...";
+$("logoutBtn")?.addEventListener("click", async event => {
+  event.preventDefault();
 
-    try {
-      await signOut(auth);
-    } catch (error) {
-      console.error("Firebase sign-out error:", error);
-    }
+  if (logoutInProgress) return;
 
-    currentUser = null;
+  logoutInProgress = true;
 
-    window.location.replace(LOGIN_URL);
-  });
-} else {
-  console.error("Logout button not found.");
-}
+  const button = $("logoutBtn");
 
-// ======================================
-// INITIALIZE DASHBOARD
-// ======================================
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Signing out...";
+  }
+
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error("Logout error:", error);
+  }
+
+  currentUser = null;
+
+  window.location.replace(LOGIN_URL);
+});
+
+/* =========================================================
+   19. INITIALIZATION
+========================================================= */
 
 setCurrentDate();
 
+if ($("myPaymentDate")) {
+  $("myPaymentDate").value =
+    new Date().toISOString().slice(0, 10);
+}
+
 onAuthStateChanged(auth, async user => {
-  if (logoutInProgress || authenticationInProgress) return;
+  if (
+    logoutInProgress ||
+    authenticationInProgress
+  ) {
+    return;
+  }
 
   if (!user) {
     window.location.replace(LOGIN_URL);
@@ -760,12 +1184,18 @@ onAuthStateChanged(auth, async user => {
   try {
     await verifyTreasurer(user);
 
-    await loadPendingPayments();
+    await Promise.all([
+      loadPendingPayments(),
+      loadMyPayments()
+    ]);
 
     showSection("overview");
 
   } catch (error) {
-    console.error("TREASURER SESSION ERROR:", error);
+    console.error(
+      "TREASURER SESSION ERROR:",
+      error
+    );
 
     showMessage(
       "SESSION ERROR: " + error.message,
