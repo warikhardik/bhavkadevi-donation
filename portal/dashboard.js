@@ -380,9 +380,9 @@ onAuthStateChanged(auth, async user => {
     );
 
   } catch (error) {
-    console.error("Dashboard authentication failed:", error);
-
-    showToast(error.message || "Access denied.");
+  console.error("TREASURER SESSION ERROR:", error);
+  showMessage("SESSION ERROR: " + error.message, true);
+}
 
     try {
       await signOut(auth);
