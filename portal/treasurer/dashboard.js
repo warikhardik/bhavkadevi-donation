@@ -352,11 +352,9 @@ onAuthStateChanged(auth, async user => {
     await verifyTreasurer(user);
     await loadPendingPayments();
     showSection("overview");
-  } catch (error) {
-    showMessage(error.message, true);
-    await signOut(auth);
-    setTimeout(() => {
-      window.location.href = "../../committee-login.html";
-    }, 1500);
+  }   catch (error) {
+    console.error("TREASURER SESSION ERROR:", error);
+    showMessage("SESSION ERROR: " + error.message, true);
+  }
   }
 });
