@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Treasurer | Bhavkadevi Committee Portal</title>
+  <link rel="stylesheet" href="./dashboard.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <h2>Bhavkadevi</h2>
+      <p>Committee Portal</p>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#overview" class="nav-link active" data-section="overview">Overview</a>
+      <a href="#payments" class="nav-link" data-section="payments">Payment Verification</a>
+      <a href="#reports" class="nav-link" data-section="reports">Financial Reports</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <p id="userName">Treasurer</p>
+      <small id="userEmail"></small>
+      <button id="logoutBtn" class="btn btn-outline">Logout</button>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div>
+        <h1 id="pageTitle">Treasurer Dashboard</h1>
+        <p>Bhavkadevi Committee Portal</p>
+      </div>
+      <span class="role-badge">Treasurer</span>
+    </header>
+
+    <div class="page-content">
+      <div id="message" class="toast" role="status"></div>
+
+      <section id="overview" class="page-section active">
+        <h2>Financial Overview</h2>
+
+        <div class="stats-grid">
+          <div class="panel">
+            <p>Pending Payments</p>
+            <h2 id="pendingCount">—</h2>
+          </div>
+          <div class="panel">
+            <p>Pending Amount</p>
+            <h2 id="pendingAmount">—</h2>
+          </div>
+          <div class="panel">
+            <p>Approved This Session</p>
+            <h2 id="approvedCount">—</h2>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Recent Pending Payments</h3>
+          <p>Review submissions awaiting verification.</p>
+          <button class="btn btn-primary" data-go="payments">
+            Open Payment Verification
+          </button>
+        </div>
+      </section>
+
+      <section id="payments" class="page-section">
+        <div class="section-heading">
+          <h2>Payment Verification</h2>
+          <button id="refreshBtn" class="btn btn-outline">Refresh</button>
+        </div>
+
+        <div class="panel table-panel">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Member</th>
+                  <th>Year</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Payment Date</th>
+                  <th>Proof</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="paymentsTable">
+                <tr><td colspan="8">Loading payments...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="reports" class="page-section">
+        <h2>Financial Reports</h2>
+        <div class="panel">
+          <h3>Pending Verification Summary</h3>
+          <p>These figures are calculated from the pending submissions returned by the server.</p>
+          <p>Total pending submissions: <strong id="reportCount">—</strong></p>
+          <p>Total pending amount: <strong id="reportAmount">—</strong></p>
+          <button id="exportBtn" class="btn btn-primary">Export Pending CSV</button>
+        </div>
+        <p>Approved collection and historical dues reports are not connected to this dashboard yet.</p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script type="module" src="./dashboard.js"></script>
+</body>
+</html>
