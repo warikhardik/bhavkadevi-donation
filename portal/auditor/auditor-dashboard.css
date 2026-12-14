@@ -1,7 +1,5 @@
 
-/* Auditor-only additions.
-   Shared maroon/cream/gold theme: ../dashboard.css
-*/
+/* Auditor-only additions; shared portal theme remains unchanged. */
 
 .readonly-pill {
   display: inline-flex;
@@ -55,155 +53,93 @@
   text-decoration: underline;
 }
 
-/* Personal payment form */
+/* My Payments and My Profile additions */
 
-.payment-form {
+.form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
+  gap: 18px;
+  padding: 20px;
 }
 
-.payment-form label {
-  display: grid;
-  gap: 7px;
-  color: #716760;
-  font-size: 11px;
-  font-weight: 700;
+.form-grid > div {
+  min-width: 0;
 }
 
-.payment-form input,
-.payment-form select {
+.form-grid label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.form-grid input,
+.form-grid select {
   width: 100%;
-  min-height: 40px;
-  padding: 9px 11px;
-  border: 1px solid #e9e1d7;
-  border-radius: 8px;
-  background: #fffefa;
-  color: #302a28;
-  font: inherit;
-  font-weight: 400;
+  min-height: 42px;
 }
 
-.payment-form input:focus,
-.payment-form select:focus {
-  outline: none;
-  border-color: #bd9650;
-}
-
-.full-field {
-  grid-column: 1 / -1;
+.form-actions {
+  padding: 0 20px 12px;
 }
 
 .form-note {
-  margin: 9px 0 0;
-  color: #92877f;
-  font-size: 10px;
+  display: block;
+  padding: 0 20px 16px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
-/* Contribution quick actions */
-
-.quick-action {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 0;
-  border: 0;
-  border-top: 1px solid #eee7df;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.quick-action > span {
+.profile-details {
   display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #f6eee4;
-  color: #70283e;
-  font-size: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 8px 20px 20px;
 }
 
-.quick-action div {
-  display: grid;
-  gap: 4px;
-  flex: 1;
+.profile-detail {
+  padding: 16px 10px;
+  border-bottom: 1px solid #eee8e4;
+  min-width: 0;
 }
 
-.quick-action strong {
-  color: #40332f;
+.profile-detail span {
+  display: block;
+  margin-bottom: 7px;
   font-size: 12px;
+  color: #81777a;
 }
 
-.quick-action small {
-  color: #92877f;
-  font-size: 10px;
-}
-
-.quick-action b {
-  color: #9a8c7f;
-  font-size: 20px;
-}
-
-.profile-panel {
-  max-width: 720px;
-}
-
-.profile-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 14px 0;
-  border-bottom: 1px solid #eee7df;
-  font-size: 12px;
-}
-
-.profile-row span {
-  color: #92877f;
-}
-
-.profile-row strong {
-  color: #40332f;
-  text-align: right;
+.profile-detail strong {
+  display: block;
   overflow-wrap: anywhere;
+  font-size: 14px;
 }
 
-#section-payments .stats-grid {
-  margin-bottom: 20px;
+#section-my-payments .table-wrap {
+  max-height: 65vh;
+  overflow: auto;
 }
 
-#section-payments .panel {
-  margin-bottom: 20px;
+#section-my-payments th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
 }
 
-#section-payments .table-wrap,
-#section-receipts .table-wrap {
-  overflow-x: auto;
+#submitMyPayment:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 @media (max-width: 760px) {
   #section-members .table-wrap,
-  #section-ledger .table-wrap {
+  #section-ledger .table-wrap,
+  #section-my-payments .table-wrap {
     max-height: none;
   }
 
-  .payment-form {
+  .form-grid,
+  .profile-details {
     grid-template-columns: 1fr;
-  }
-
-  .full-field {
-    grid-column: auto;
-  }
-
-  .profile-row {
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .profile-row strong {
-    text-align: left;
   }
 }
