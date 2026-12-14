@@ -1,3 +1,4 @@
+
 import { initializeApp } from
   "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
@@ -7,12 +8,10 @@ import {
   signOut
 } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
-/*
- * IMPORTANT:
- * Copy the existing firebaseConfig object from
- * portal/dashboard.js into this location.
- * Do not change the Firebase project.
- */
+// ======================================
+// FIREBASE CONFIGURATION
+// ======================================
+
 const firebaseConfig = {
   apiKey: "AIzaSyAcXSxClYgRLycyrnI-swlPQ1t1yIdFUzY",
   authDomain: "bhavkadevi-committee-portal.firebaseapp.com",
@@ -25,21 +24,47 @@ const firebaseConfig = {
 const BACKEND_URL =
   "https://script.google.com/macros/s/AKfycbwp-Z01PRLhYjuiEpd6BJU7oPb2Dvq8mtl73SroAi8fU-89WYRPc7XrEb3ij2GmhH8/exec";
 
+const LOGIN_URL = "../../committee-login.html";
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+
+// ======================================
+// APPLICATION STATE
+// ======================================
 
 let currentUser = null;
 let pendingPayments = [];
 let busy = false;
+let logoutInProgress = false;
+let authenticationInProgress = false;
+
+// ======================================
+// ELEMENT HELPER
+// ======================================
 
 const $ = id => document.getElementById(id);
 
+// ======================================
+// MESSAGE
+// ======================================
+
 function showMessage(message, error = false) {
   const el = $("message");
+
+  if (!el) {
+    console[error ? "error" : "log"](message);
+    return;
+  }
+
   el.textContent = message;
   el.style.display = "block";
   el.style.color = error ? "#9b3434" : "#286a45";
 }
+
+// ======================================
+// MONEY FORMAT
+// ======================================
 
 function money(value) {
   return Number(value || 0).toLocaleString("en-IN", {
@@ -49,8 +74,14 @@ function money(value) {
   });
 }
 
+// ======================================
+// BACKEND REQUEST
+// ======================================
+
 async function backendRequest(action, extra = {}) {
-  if (!currentUser) throw new Error("Please sign in again.");
+  if (!currentUser) {
+    throw new Error("Please sign in again.");
+  }
 
   const idToken = await currentUser.getIdToken(true);
 
@@ -79,13 +110,17 @@ async function backendRequest(action, extra = {}) {
   return result.data;
 }
 
+// ======================================
+// TREASURER SESSION VERIFICATION
+// ======================================
+
 async function verifyTreasurer(user) {
   const result = await backendRequest(
     "verifyPaymentVerifierSession"
   );
 
   const roles = (result.roles || []).map(role =>
-    String(role).trim().toLowerCase()
+    String(role || "").trim().toLowerCase()
   );
 
   if (
@@ -95,37 +130,62 @@ async function verifyTreasurer(user) {
     throw new Error("Treasurer access is not authorized.");
   }
 
-  $("userName").textContent = result.name || "Treasurer";
-  $("userEmail").textContent = result.email || user.email || "";
+  const name = $("userName");
+  const email = $("userEmail");
+
+  if (name) {
+    name.textContent = result.name || "Treasurer";
+  }
+
+  if (email) {
+    email.textContent = result.email || user.email || "";
+  }
 
   return result;
 }
 
+// ======================================
+// NAVIGATION
+// ======================================
+
 function showSection(sectionId) {
   document.querySelectorAll(".page-section").forEach(section => {
-    section.classList.toggle("active", section.id === sectionId);
+    section.classList.toggle(
+      "active",
+      section.id === sectionId ||
+      section.id === `section-${sectionId}`
+    );
   });
 
   document.querySelectorAll(".nav-link").forEach(link => {
     link.classList.toggle(
       "active",
-      link.dataset.section === sectionId
+      link.dataset.section === sectionId ||
+      link.dataset.section === `section-${sectionId}`
     );
   });
 
   const titles = {
     overview: "Treasurer Dashboard",
     payments: "Payment Verification",
-    reports: "Financial Reports"
+    reports: "Financial Reports",
+    contributions: "Contributions"
   };
 
-  $("pageTitle").textContent = titles[sectionId] || "Treasurer Dashboard";
+  const title = $("pageTitle");
+
+  if (title) {
+    title.textContent = titles[sectionId] || "Treasurer Dashboard";
+  }
 }
 
 document.querySelectorAll(".nav-link").forEach(link => {
   link.addEventListener("click", event => {
     event.preventDefault();
-    showSection(link.dataset.section);
+
+    if (link.dataset.section) {
+      showSection(link.dataset.section);
+    }
   });
 });
 
@@ -135,8 +195,15 @@ document.querySelectorAll("[data-go]").forEach(button => {
   });
 });
 
+// ======================================
+// PAYMENT TABLE
+// ======================================
+
 function renderPayments() {
   const tbody = $("paymentsTable");
+
+  if (!tbody) return;
+
   tbody.innerHTML = "";
 
   if (!pendingPayments.length) {
@@ -168,10 +235,12 @@ function renderPayments() {
 
     if (proofUrl) {
       const proofLink = document.createElement("a");
+
       proofLink.href = proofUrl;
       proofLink.target = "_blank";
       proofLink.rel = "noopener noreferrer";
       proofLink.textContent = "View Proof";
+
       proofCell.appendChild(proofLink);
     } else {
       proofCell.textContent = "Not provided";
@@ -181,18 +250,23 @@ function renderPayments() {
 
     const actions = document.createElement("td");
     const actionWrap = document.createElement("div");
+
     actionWrap.className = "action-buttons";
 
     const approve = document.createElement("button");
+
     approve.className = "btn btn-approve";
     approve.textContent = "Approve";
+
     approve.addEventListener("click", () => {
       approvePayment(String(payment["Reference ID"] || ""));
     });
 
     const reject = document.createElement("button");
+
     reject.className = "btn btn-reject";
     reject.textContent = "Reject";
+
     reject.addEventListener("click", () => {
       rejectPayment(String(payment["Reference ID"] || ""));
     });
@@ -200,9 +274,14 @@ function renderPayments() {
     actionWrap.append(approve, reject);
     actions.appendChild(actionWrap);
     tr.appendChild(actions);
+
     tbody.appendChild(tr);
   });
 }
+
+// ======================================
+// SUMMARY
+// ======================================
 
 function updateSummary() {
   const count = pendingPayments.length;
@@ -211,30 +290,60 @@ function updateSummary() {
     return total + (Number(item["Amount"]) || 0);
   }, 0);
 
-  $("pendingCount").textContent = count;
-  $("pendingAmount").textContent = money(amount);
-  $("approvedCount").textContent = "—";
+  if ($("pendingCount")) {
+    $("pendingCount").textContent = count;
+  }
 
-  $("reportCount").textContent = count;
-  $("reportAmount").textContent = money(amount);
+  if ($("pendingAmount")) {
+    $("pendingAmount").textContent = money(amount);
+  }
+
+  if ($("approvedCount")) {
+    $("approvedCount").textContent = "—";
+  }
+
+  if ($("reportCount")) {
+    $("reportCount").textContent = count;
+  }
+
+  if ($("reportAmount")) {
+    $("reportAmount").textContent = money(amount);
+  }
 }
 
+// ======================================
+// LOAD PENDING PAYMENTS
+// ======================================
+
 async function loadPendingPayments() {
-  $("paymentsTable").innerHTML =
-    '<tr><td colspan="8">Loading payments...</td></tr>';
+  const tbody = $("paymentsTable");
+
+  if (tbody) {
+    tbody.innerHTML =
+      '<tr><td colspan="8">Loading payments...</td></tr>';
+  }
 
   try {
     const result = await backendRequest("getPendingPayments");
+
     pendingPayments = Array.isArray(result) ? result : [];
 
     renderPayments();
     updateSummary();
+
   } catch (error) {
-    $("paymentsTable").innerHTML =
-      '<tr><td colspan="8">Unable to load payments.</td></tr>';
+    if (tbody) {
+      tbody.innerHTML =
+        '<tr><td colspan="8">Unable to load payments.</td></tr>';
+    }
+
     showMessage(error.message, true);
   }
 }
+
+// ======================================
+// APPROVE PAYMENT
+// ======================================
 
 async function approvePayment(referenceId) {
   if (busy || !referenceId) return;
@@ -248,21 +357,28 @@ async function approvePayment(referenceId) {
   busy = true;
 
   try {
-    const result = await backendRequest("approveMemberPayment", {
-      referenceId
-    });
+    const result = await backendRequest(
+      "approveMemberPayment",
+      { referenceId }
+    );
 
     showMessage(
       `Approved. Receipt: ${result.receiptNumber || "Generated"}`
     );
 
     await loadPendingPayments();
+
   } catch (error) {
     showMessage(error.message, true);
+
   } finally {
     busy = false;
   }
 }
+
+// ======================================
+// REJECT PAYMENT
+// ======================================
 
 async function rejectPayment(referenceId) {
   if (busy || !referenceId) return;
@@ -285,13 +401,20 @@ async function rejectPayment(referenceId) {
     });
 
     showMessage("Payment submission rejected.");
+
     await loadPendingPayments();
+
   } catch (error) {
     showMessage(error.message, true);
+
   } finally {
     busy = false;
   }
 }
+
+// ======================================
+// CSV EXPORT
+// ======================================
 
 function exportPendingCSV() {
   const headers = [
@@ -309,6 +432,7 @@ function exportPendingCSV() {
   const rows = pendingPayments.map(item =>
     headers.map(header => {
       const value = String(item[header] ?? "");
+
       return '"' + value.replace(/"/g, '""') + '"';
     }).join(",")
   );
@@ -327,49 +451,94 @@ function exportPendingCSV() {
 
   link.href = url;
   link.download = "Treasurer_Pending_Payments.csv";
+
+  document.body.appendChild(link);
   link.click();
+  link.remove();
 
   URL.revokeObjectURL(url);
 }
 
-$("refreshBtn").addEventListener("click", loadPendingPayments);
-$("exportBtn").addEventListener("click", exportPendingCSV);
+// ======================================
+// BUTTON EVENTS
+// ======================================
 
+const refreshBtn = $("refreshBtn");
+const exportBtn = $("exportBtn");
+const logoutBtn = $("logoutBtn");
 
-$("logoutBtn").addEventListener("click", async () => {
-  const button = $("logoutBtn");
+if (refreshBtn) {
+  refreshBtn.addEventListener("click", () => {
+    loadPendingPayments();
+  });
+}
 
-  try {
-    button.disabled = true;
-    button.textContent = "Signing out...";
+if (exportBtn) {
+  exportBtn.addEventListener("click", exportPendingCSV);
+}
 
-    await signOut(auth);
+// ======================================
+// LOGOUT
+// ======================================
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async event => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (logoutInProgress) return;
+
+    logoutInProgress = true;
+    logoutBtn.disabled = true;
+
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Firebase sign-out error:", error);
+    }
 
     currentUser = null;
-    window.location.replace("../../committee-login.html");
-  } catch (error) {
-    console.error("Treasurer logout failed:", error);
-    showMessage("Logout failed: " + error.message, true);
 
-    button.disabled = false;
-    button.textContent = "Logout";
-  }
-});
+    // Always return to committee login.
+    window.location.replace(LOGIN_URL);
+  });
+} else {
+  console.error(
+    "Logout button not found. Check HTML for id='logoutBtn'."
+  );
+}
+
+// ======================================
+// AUTHENTICATION STATE
+// ======================================
 
 onAuthStateChanged(auth, async user => {
+  if (logoutInProgress || authenticationInProgress) return;
+
   if (!user) {
-    window.location.replace("../../committee-login.html");
+    window.location.replace(LOGIN_URL);
     return;
   }
 
+  authenticationInProgress = true;
   currentUser = user;
 
   try {
     await verifyTreasurer(user);
+
     await loadPendingPayments();
+
     showSection("overview");
+
   } catch (error) {
     console.error("TREASURER SESSION ERROR:", error);
-    showMessage("SESSION ERROR: " + error.message, true);
+
+    showMessage(
+      "SESSION ERROR: " + error.message,
+      true
+    );
+
+  } finally {
+    authenticationInProgress = false;
   }
 });
