@@ -1,4 +1,61 @@
-/* Member-only additions; shared maroon/cream/gold theme is loaded from portal/dashboard.css. */
+
+/* Auditor-only additions.
+   Shared maroon/cream/gold theme: ../dashboard.css
+*/
+
+.readonly-pill {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #f4ead7;
+  color: #795c2d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+#section-members .table-wrap,
+#section-ledger .table-wrap {
+  max-height: 65vh;
+  overflow: auto;
+}
+
+#section-members th,
+#section-ledger th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.money {
+  font-variant-numeric: tabular-nums;
+}
+
+.status-approved {
+  color: #3f7658;
+  font-weight: 700;
+}
+
+.status-pending {
+  color: #9a702d;
+  font-weight: 700;
+}
+
+.status-rejected {
+  color: #9b4650;
+  font-weight: 700;
+}
+
+.table-link {
+  color: #70283e;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.table-link:hover {
+  text-decoration: underline;
+}
+
+/* Personal payment form */
 
 .payment-form {
   display: grid;
@@ -44,27 +101,7 @@
   line-height: 1.6;
 }
 
-.profile-panel {
-  max-width: 720px;
-}
-
-.profile-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 14px 0;
-  border-bottom: 1px solid #eee7df;
-  font-size: 12px;
-}
-
-.profile-row span {
-  color: #92877f;
-}
-
-.profile-row strong {
-  color: #40332f;
-  text-align: right;
-}
+/* Contribution quick actions */
 
 .quick-action {
   display: flex;
@@ -111,32 +148,48 @@
   font-size: 20px;
 }
 
-.table-link {
-  color: #70283e;
-  text-decoration: none;
-  font-weight: 700;
+.profile-panel {
+  max-width: 720px;
 }
 
-.table-link:hover {
-  text-decoration: underline;
+.profile-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid #eee7df;
+  font-size: 12px;
 }
 
-.status-approved {
-  color: #3f7658;
-  font-weight: 700;
+.profile-row span {
+  color: #92877f;
 }
 
-.status-pending {
-  color: #9a702d;
-  font-weight: 700;
+.profile-row strong {
+  color: #40332f;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
-.status-rejected {
-  color: #9b4650;
-  font-weight: 700;
+#section-payments .stats-grid {
+  margin-bottom: 20px;
+}
+
+#section-payments .panel {
+  margin-bottom: 20px;
+}
+
+#section-payments .table-wrap,
+#section-receipts .table-wrap {
+  overflow-x: auto;
 }
 
 @media (max-width: 760px) {
+  #section-members .table-wrap,
+  #section-ledger .table-wrap {
+    max-height: none;
+  }
+
   .payment-form {
     grid-template-columns: 1fr;
   }
