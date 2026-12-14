@@ -39,10 +39,6 @@ let busy = false;
 let logoutInProgress = false;
 let authenticationInProgress = false;
 
-// ======================================
-// ELEMENT HELPER
-// ======================================
-
 const $ = id => document.getElementById(id);
 
 // ======================================
@@ -58,8 +54,34 @@ function showMessage(message, error = false) {
   }
 
   el.textContent = message;
-  el.style.display = "block";
+  el.classList.add("show");
   el.style.color = error ? "#9b3434" : "#286a45";
+
+  clearTimeout(showMessage.timer);
+
+  showMessage.timer = setTimeout(() => {
+    el.classList.remove("show");
+  }, 4500);
+}
+
+// ======================================
+// DATE
+// ======================================
+
+function setCurrentDate() {
+  const dateElement = $("todayDate");
+
+  if (dateElement) {
+    dateElement.textContent = new Date().toLocaleDateString(
+      "en-IN",
+      {
+        weekday: "short",
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+      }
+    );
+  }
 }
 
 // ======================================
@@ -87,9 +109,11 @@ async function backendRequest(action, extra = {}) {
 
   const response = await fetch(BACKEND_URL, {
     method: "POST",
+
     headers: {
       "Content-Type": "text/plain;charset=utf-8"
     },
+
     body: JSON.stringify({
       action,
       idToken,
@@ -130,15 +154,34 @@ async function verifyTreasurer(user) {
     throw new Error("Treasurer access is not authorized.");
   }
 
-  const name = $("userName");
-  const email = $("userEmail");
+  const name = result.name || "Treasurer";
+  const email = result.email || user.email || "";
 
-  if (name) {
-    name.textContent = result.name || "Treasurer";
+  if ($("userName")) {
+    $("userName").textContent = name;
   }
 
-  if (email) {
-    email.textContent = result.email || user.email || "";
+  if ($("userEmail")) {
+    $("userEmail").textContent = email;
+  }
+
+  if ($("topUserName")) {
+    $("topUserName").textContent = name;
+  }
+
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part.charAt(0).toUpperCase())
+    .join("") || "TR";
+
+  if ($("topAvatar")) {
+    $("topAvatar").textContent = initials;
+  }
+
+  if ($("sidebarAvatar")) {
+    $("sidebarAvatar").textContent = initials;
   }
 
   return result;
@@ -152,40 +195,36 @@ function showSection(sectionId) {
   document.querySelectorAll(".page-section").forEach(section => {
     section.classList.toggle(
       "active",
-      section.id === sectionId ||
       section.id === `section-${sectionId}`
     );
   });
 
-  document.querySelectorAll(".nav-link").forEach(link => {
+  document.querySelectorAll(".nav-link[data-section]").forEach(link => {
     link.classList.toggle(
       "active",
-      link.dataset.section === sectionId ||
-      link.dataset.section === `section-${sectionId}`
+      link.dataset.section === sectionId
     );
   });
 
   const titles = {
-    overview: "Treasurer Dashboard",
+    overview: "Dashboard",
+    contributions: "Contributions",
     payments: "Payment Verification",
-    reports: "Financial Reports",
-    contributions: "Contributions"
+    reports: "Financial Reports"
   };
 
-  const title = $("pageTitle");
-
-  if (title) {
-    title.textContent = titles[sectionId] || "Treasurer Dashboard";
+  if ($("breadcrumbCurrent")) {
+    $("breadcrumbCurrent").textContent =
+      titles[sectionId] || "Dashboard";
   }
+
+  closeMobileSidebar();
 }
 
-document.querySelectorAll(".nav-link").forEach(link => {
+document.querySelectorAll(".nav-link[data-section]").forEach(link => {
   link.addEventListener("click", event => {
     event.preventDefault();
-
-    if (link.dataset.section) {
-      showSection(link.dataset.section);
-    }
+    showSection(link.dataset.section);
   });
 });
 
@@ -196,7 +235,177 @@ document.querySelectorAll("[data-go]").forEach(button => {
 });
 
 // ======================================
-// PAYMENT TABLE
+// MOBILE SIDEBAR
+// ======================================
+
+const sidebar = $("sidebar");
+const menuButton = $("menuButton");
+const sidebarClose = $("sidebarClose");
+const sidebarOverlay = $("sidebarOverlay");
+
+function openMobileSidebar() {
+  sidebar?.classList.add("mobile-open");
+  sidebarOverlay?.classList.add("active");
+}
+
+function closeMobileSidebar() {
+  sidebar?.classList.remove("mobile-open");
+  sidebarOverlay?.classList.remove("active");
+}
+
+menuButton?.addEventListener("click", openMobileSidebar);
+sidebarClose?.addEventListener("click", closeMobileSidebar);
+sidebarOverlay?.addEventListener("click", closeMobileSidebar);
+
+// ======================================
+// PAYMENT FILTERS
+// ======================================
+
+function getFilteredPayments() {
+  const search = String($("paymentSearch")?.value || "")
+    .trim()
+    .toLowerCase();
+
+  const category = String($("categoryFilter")?.value || "all");
+
+  return pendingPayments.filter(payment => {
+    const searchableText = [
+      payment["Reference ID"],
+      payment["Member Name"],
+      payment["Member ID"],
+      payment["Contribution Year"],
+      payment["Category"],
+      payment["Amount"],
+      payment["Payment Date"]
+    ].join(" ").toLowerCase();
+
+    const matchesSearch =
+      !search || searchableText.includes(search);
+
+    const matchesCategory =
+      category === "all" ||
+      String(payment["Category"] || "") === category;
+
+    return matchesSearch && matchesCategory;
+  });
+}
+
+function populateCategoryFilter() {
+  const select = $("categoryFilter");
+
+  if (!select) return;
+
+  const currentValue = select.value || "all";
+
+  const categories = [
+    ...new Set(
+      pendingPayments
+        .map(item => String(item["Category"] || "").trim())
+        .filter(Boolean)
+    )
+  ].sort();
+
+  select.innerHTML = "";
+
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "All categories";
+  select.appendChild(allOption);
+
+  categories.forEach(category => {
+    const option = document.createElement("option");
+    option.value = category;
+    option.textContent = category;
+    select.appendChild(option);
+  });
+
+  select.value = categories.includes(currentValue)
+    ? currentValue
+    : "all";
+}
+
+// ======================================
+// PAYMENT TABLE ROW
+// ======================================
+
+function createPaymentRow(payment, includeActions = true) {
+  const tr = document.createElement("tr");
+
+  const cells = [
+    payment["Reference ID"],
+    payment["Member Name"],
+    payment["Contribution Year"],
+    payment["Category"],
+    money(payment["Amount"]),
+    payment["Payment Date"]
+  ];
+
+  cells.forEach(value => {
+    const td = document.createElement("td");
+    td.textContent = value == null ? "" : String(value);
+    tr.appendChild(td);
+  });
+
+  if (!includeActions) {
+    return tr;
+  }
+
+  // PROOF LINK
+  const proofCell = document.createElement("td");
+  const proofUrl = String(payment["Proof Link"] || "").trim();
+
+  if (proofUrl) {
+    const proofLink = document.createElement("a");
+
+    proofLink.href = proofUrl;
+    proofLink.target = "_blank";
+    proofLink.rel = "noopener noreferrer";
+    proofLink.textContent = "View Proof";
+
+    proofCell.appendChild(proofLink);
+  } else {
+    proofCell.textContent = "Not provided";
+  }
+
+  tr.appendChild(proofCell);
+
+  // ACTION BUTTONS
+  const actionsCell = document.createElement("td");
+  const actionWrap = document.createElement("div");
+
+  actionWrap.className = "action-buttons";
+
+  const referenceId = String(payment["Reference ID"] || "");
+
+  const approve = document.createElement("button");
+
+  approve.type = "button";
+  approve.className = "btn btn-approve";
+  approve.textContent = "Approve";
+
+  approve.addEventListener("click", () => {
+    approvePayment(referenceId);
+  });
+
+  const reject = document.createElement("button");
+
+  reject.type = "button";
+  reject.className = "btn btn-reject";
+  reject.textContent = "Reject";
+
+  reject.addEventListener("click", () => {
+    rejectPayment(referenceId);
+  });
+
+  actionWrap.append(approve, reject);
+  actionsCell.appendChild(actionWrap);
+  tr.appendChild(actionsCell);
+
+  return tr;
+}
+
+// ======================================
+// RENDER PAYMENT TABLE
 // ======================================
 
 function renderPayments() {
@@ -204,83 +413,83 @@ function renderPayments() {
 
   if (!tbody) return;
 
+  const filteredPayments = getFilteredPayments();
+
+  tbody.innerHTML = "";
+
+  if (!filteredPayments.length) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 8;
+    cell.className = "empty-cell";
+
+    cell.textContent = pendingPayments.length
+      ? "No payments match your search or category filter."
+      : "No pending payments found.";
+
+    row.appendChild(cell);
+    tbody.appendChild(row);
+
+  } else {
+    filteredPayments.forEach(payment => {
+      tbody.appendChild(createPaymentRow(payment, true));
+    });
+  }
+
+  if ($("tableRecordCount")) {
+    $("tableRecordCount").textContent =
+      `${filteredPayments.length} of ${pendingPayments.length} records`;
+  }
+}
+
+// ======================================
+// RECENT PAYMENTS
+// ======================================
+
+function renderRecentPayments() {
+  const tbody = $("recentPaymentsTable");
+
+  if (!tbody) return;
+
   tbody.innerHTML = "";
 
   if (!pendingPayments.length) {
-    tbody.innerHTML =
-      '<tr><td colspan="8">No pending payments found.</td></tr>';
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 5;
+    cell.className = "empty-cell";
+    cell.textContent = "No pending payments found.";
+
+    row.appendChild(cell);
+    tbody.appendChild(row);
     return;
   }
 
-  pendingPayments.forEach(payment => {
-    const tr = document.createElement("tr");
+  pendingPayments.slice(0, 5).forEach(payment => {
+    const row = document.createElement("tr");
 
-    const cells = [
+    const values = [
       payment["Reference ID"],
       payment["Member Name"],
       payment["Contribution Year"],
-      payment["Category"],
       money(payment["Amount"]),
       payment["Payment Date"]
     ];
 
-    cells.forEach(value => {
-      const td = document.createElement("td");
-      td.textContent = value == null ? "" : String(value);
-      tr.appendChild(td);
+    values.forEach(value => {
+      const cell = document.createElement("td");
+      cell.textContent = value == null ? "" : String(value);
+      row.appendChild(cell);
     });
 
-    const proofCell = document.createElement("td");
-    const proofUrl = String(payment["Proof Link"] || "");
-
-    if (proofUrl) {
-      const proofLink = document.createElement("a");
-
-      proofLink.href = proofUrl;
-      proofLink.target = "_blank";
-      proofLink.rel = "noopener noreferrer";
-      proofLink.textContent = "View Proof";
-
-      proofCell.appendChild(proofLink);
-    } else {
-      proofCell.textContent = "Not provided";
-    }
-
-    tr.appendChild(proofCell);
-
-    const actions = document.createElement("td");
-    const actionWrap = document.createElement("div");
-
-    actionWrap.className = "action-buttons";
-
-    const approve = document.createElement("button");
-
-    approve.className = "btn btn-approve";
-    approve.textContent = "Approve";
-
-    approve.addEventListener("click", () => {
-      approvePayment(String(payment["Reference ID"] || ""));
-    });
-
-    const reject = document.createElement("button");
-
-    reject.className = "btn btn-reject";
-    reject.textContent = "Reject";
-
-    reject.addEventListener("click", () => {
-      rejectPayment(String(payment["Reference ID"] || ""));
-    });
-
-    actionWrap.append(approve, reject);
-    actions.appendChild(actionWrap);
-    tr.appendChild(actions);
-
-    tbody.appendChild(tr);
+    tbody.appendChild(row);
   });
 }
 
 // ======================================
-// SUMMARY
+// SUMMARY CARDS
 // ======================================
 
 function updateSummary() {
@@ -290,25 +499,31 @@ function updateSummary() {
     return total + (Number(item["Amount"]) || 0);
   }, 0);
 
-  if ($("pendingCount")) {
-    $("pendingCount").textContent = count;
-  }
+  const formattedAmount = money(amount);
 
-  if ($("pendingAmount")) {
-    $("pendingAmount").textContent = money(amount);
-  }
+  const values = {
+    pendingCount: count,
+    pendingAmount: formattedAmount,
+    reviewCount: count,
+    reportCount: count,
+    reportAmount: formattedAmount,
+    pendingNavCount: count,
+    overviewPendingAmount: formattedAmount,
+    overviewPendingCount: count,
+    contributionPendingCount: count,
+    contributionPendingAmount: formattedAmount,
+    paymentPageCount: count,
+    paymentPageAmount: formattedAmount,
+    queueStatus: count ? "Pending" : "Clear"
+  };
 
-  if ($("approvedCount")) {
-    $("approvedCount").textContent = "—";
-  }
+  Object.entries(values).forEach(([id, value]) => {
+    const element = $(id);
 
-  if ($("reportCount")) {
-    $("reportCount").textContent = count;
-  }
-
-  if ($("reportAmount")) {
-    $("reportAmount").textContent = money(amount);
-  }
+    if (element) {
+      element.textContent = value;
+    }
+  });
 }
 
 // ======================================
@@ -320,7 +535,7 @@ async function loadPendingPayments() {
 
   if (tbody) {
     tbody.innerHTML =
-      '<tr><td colspan="8">Loading payments...</td></tr>';
+      '<tr><td colspan="8" class="empty-cell">Loading payments...</td></tr>';
   }
 
   try {
@@ -328,13 +543,17 @@ async function loadPendingPayments() {
 
     pendingPayments = Array.isArray(result) ? result : [];
 
+    populateCategoryFilter();
     renderPayments();
+    renderRecentPayments();
     updateSummary();
 
   } catch (error) {
+    console.error("Payment loading error:", error);
+
     if (tbody) {
       tbody.innerHTML =
-        '<tr><td colspan="8">Unable to load payments.</td></tr>';
+        '<tr><td colspan="8" class="empty-cell">Unable to load payments.</td></tr>';
     }
 
     showMessage(error.message, true);
@@ -363,12 +582,13 @@ async function approvePayment(referenceId) {
     );
 
     showMessage(
-      `Approved. Receipt: ${result.receiptNumber || "Generated"}`
+      `Payment approved. Receipt: ${result?.receiptNumber || "Generated"}`
     );
 
     await loadPendingPayments();
 
   } catch (error) {
+    console.error("Payment approval error:", error);
     showMessage(error.message, true);
 
   } finally {
@@ -392,6 +612,12 @@ async function rejectPayment(referenceId) {
     return;
   }
 
+  const confirmed = confirm(
+    "Are you sure you want to reject this payment submission?"
+  );
+
+  if (!confirmed) return;
+
   busy = true;
 
   try {
@@ -405,6 +631,7 @@ async function rejectPayment(referenceId) {
     await loadPendingPayments();
 
   } catch (error) {
+    console.error("Payment rejection error:", error);
     showMessage(error.message, true);
 
   } finally {
@@ -417,6 +644,11 @@ async function rejectPayment(referenceId) {
 // ======================================
 
 function exportPendingCSV() {
+  if (!pendingPayments.length) {
+    showMessage("There are no pending payments to export.", true);
+    return;
+  }
+
   const headers = [
     "Reference ID",
     "Member Name",
@@ -432,7 +664,6 @@ function exportPendingCSV() {
   const rows = pendingPayments.map(item =>
     headers.map(header => {
       const value = String(item[header] ?? "");
-
       return '"' + value.replace(/"/g, '""') + '"';
     }).join(",")
   );
@@ -450,36 +681,39 @@ function exportPendingCSV() {
   const link = document.createElement("a");
 
   link.href = url;
-  link.download = "Treasurer_Pending_Payments.csv";
+  link.download = "Bhavkadevi_Treasurer_Pending_Payments.csv";
 
   document.body.appendChild(link);
   link.click();
   link.remove();
 
   URL.revokeObjectURL(url);
+
+  showMessage("Pending payment CSV exported.");
 }
 
 // ======================================
 // BUTTON EVENTS
 // ======================================
 
-const refreshBtn = $("refreshBtn");
-const exportBtn = $("exportBtn");
-const logoutBtn = $("logoutBtn");
+$("refreshBtn")?.addEventListener("click", async () => {
+  await loadPendingPayments();
+  showMessage("Payment list refreshed.");
+});
 
-if (refreshBtn) {
-  refreshBtn.addEventListener("click", () => {
-    loadPendingPayments();
-  });
-}
+$("exportBtn")?.addEventListener("click", exportPendingCSV);
 
-if (exportBtn) {
-  exportBtn.addEventListener("click", exportPendingCSV);
-}
+$("reportExportBtn")?.addEventListener("click", exportPendingCSV);
+
+$("paymentSearch")?.addEventListener("input", renderPayments);
+
+$("categoryFilter")?.addEventListener("change", renderPayments);
 
 // ======================================
 // LOGOUT
 // ======================================
+
+const logoutBtn = $("logoutBtn");
 
 if (logoutBtn) {
   logoutBtn.addEventListener("click", async event => {
@@ -490,6 +724,7 @@ if (logoutBtn) {
 
     logoutInProgress = true;
     logoutBtn.disabled = true;
+    logoutBtn.textContent = "Signing out...";
 
     try {
       await signOut(auth);
@@ -499,18 +734,17 @@ if (logoutBtn) {
 
     currentUser = null;
 
-    // Always return to committee login.
     window.location.replace(LOGIN_URL);
   });
 } else {
-  console.error(
-    "Logout button not found. Check HTML for id='logoutBtn'."
-  );
+  console.error("Logout button not found.");
 }
 
 // ======================================
-// AUTHENTICATION STATE
+// INITIALIZE DASHBOARD
 // ======================================
+
+setCurrentDate();
 
 onAuthStateChanged(auth, async user => {
   if (logoutInProgress || authenticationInProgress) return;
