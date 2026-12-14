@@ -1,4 +1,5 @@
-/* Auditor-only additions; the shared portal theme is loaded from portal/dashboard.css. */
+
+/* Auditor-only additions; shared portal theme remains unchanged. */
 
 .readonly-pill {
   display: inline-flex;
@@ -52,9 +53,93 @@
   text-decoration: underline;
 }
 
+/* My Payments and My Profile additions */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  padding: 20px;
+}
+
+.form-grid > div {
+  min-width: 0;
+}
+
+.form-grid label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.form-grid input,
+.form-grid select {
+  width: 100%;
+  min-height: 42px;
+}
+
+.form-actions {
+  padding: 0 20px 12px;
+}
+
+.form-note {
+  display: block;
+  padding: 0 20px 16px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.profile-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 8px 20px 20px;
+}
+
+.profile-detail {
+  padding: 16px 10px;
+  border-bottom: 1px solid #eee8e4;
+  min-width: 0;
+}
+
+.profile-detail span {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+  color: #81777a;
+}
+
+.profile-detail strong {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+#section-my-payments .table-wrap {
+  max-height: 65vh;
+  overflow: auto;
+}
+
+#section-my-payments th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+#submitMyPayment:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
 @media (max-width: 760px) {
   #section-members .table-wrap,
-  #section-ledger .table-wrap {
+  #section-ledger .table-wrap,
+  #section-my-payments .table-wrap {
     max-height: none;
+  }
+
+  .form-grid,
+  .profile-details {
+    grid-template-columns: 1fr;
   }
 }
