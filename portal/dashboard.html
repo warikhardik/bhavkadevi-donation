@@ -253,6 +253,80 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <!-- ADD MEMBER MODAL -->
+<div class="member-modal" id="memberModal" hidden>
+  <div class="member-modal-backdrop" id="memberModalBackdrop"></div>
+
+  <div class="member-modal-card">
+    <div class="member-modal-heading">
+      <div>
+        <div class="eyebrow maroon-text">COMMITTEE DIRECTORY</div>
+        <h2>Add Committee Member</h2>
+        <p>Create a profile for an existing Firebase account.</p>
+      </div>
+      <button type="button" class="icon-button" id="closeMemberModal">×</button>
+    </div>
+
+    <form id="memberForm">
+      <div class="member-form-grid">
+        <label>
+          Firebase UID *
+          <input id="newMemberUid" type="text" required
+            placeholder="Paste UID from Firebase Authentication">
+        </label>
+
+        <label>
+          Permanent Member ID *
+          <input id="newMemberId" type="text" required
+            placeholder="e.g. MEM002">
+        </label>
+
+        <label>
+          Member Name *
+          <input id="newMemberName" type="text" required
+            placeholder="Full name">
+        </label>
+
+        <label>
+          Email Address *
+          <input id="newMemberEmail" type="email" required
+            placeholder="member@example.com">
+        </label>
+
+        <label>
+          Mobile Number
+          <input id="newMemberMobile" type="tel"
+            placeholder="Mobile number">
+        </label>
+
+        <label>
+          Assign Role *
+          <select id="newMemberRole" required>
+            <option value="">Select role</option>
+            <option value="Treasurer">Treasurer</option>
+            <option value="Auditor">Auditor</option>
+            <option value="General Committee">General Committee</option>
+            <option value="Public Relations">Public Relations</option>
+          </select>
+        </label>
+      </div>
+
+      <p class="member-form-note">
+        Create the login account first in Firebase Authentication.
+        Enter its exact UID and email here.
+      </p>
+
+      <div class="member-modal-actions">
+        <button type="button" class="secondary-button" id="cancelMemberButton">
+          Cancel
+        </button>
+        <button type="submit" class="primary-button" id="saveMemberButton">
+          Create Member Profile
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
   <script type="module" src="./dashboard.js"></script>
 </body>
 </html>
