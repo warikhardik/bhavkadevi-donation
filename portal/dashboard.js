@@ -439,20 +439,244 @@ logoutButton.addEventListener("click", async (event) => {
 
 
 // ======================================
-// SUPER ADMIN PREVIEW ACTIONS
+// SUPER ADMIN — MEMBER MANAGEMENT
 // ======================================
+
+let allMembers = [];
+
+const memberModal = $("memberModal");
+const memberForm = $("memberForm");
+const membersTableBody = $("membersTableBody");
+const saveMemberButton = $("saveMemberButton");
+
+function escapeMemberHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
+function openMemberModal() {
+  if (!currentMember?.isSuperAdmin) return;
+
+  memberForm.reset();
+  memberModal.hidden = false;
+  $("newMemberUid").focus();
+}
+
+function closeMemberModal() {
+  memberModal.hidden = true;
+}
+
+async function loadMembers() {
+  if (!currentMember?.isSuperAdmin) return;
+
+  try {
+    const user = auth.currentUser;
+
+    if (!user) {
+      throw new Error("Please sign in again.");
+    }
+
+    const idToken = await user.getIdToken();
+
+    allMembers = await backendRequest({
+      action: "getAllMembers",
+      idToken
+    });
+
+    renderMembers();
+
+    const statMembers = $("statMembers");
+    if (statMembers) {
+      statMembers.textContent = allMembers.length;
+    }
+
+  } catch (error) {
+    console.error("Member loading failed:", error);
+    showToast(error.message || "Unable to load members.");
+  }
+}
+
+function renderMembers() {
+  if (!membersTableBody) return;
+
+  const search = ($("memberSearch")?.value || "")
+    .trim()
+    .toLowerCase();
+
+  const status = $("memberStatusFilter")?.value || "all";
+
+  const filtered = allMembers.filter(member => {
+    const matchesSearch = [
+      member.name,
+      member.memberId,
+      member.email
+    ].some(value =>
+      String(value || "").toLowerCase().includes(search)
+    );
+
+    const matchesStatus =
+      status === "all" ||
+      String(member.status).toLowerCase() === status;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  if (!filtered.length) {
+    membersTableBody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty-cell">
+          No matching member records found.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  membersTableBody.innerHTML = filtered.map(member => {
+    const name = escapeMemberHTML(member.name);
+    const email = escapeMemberHTML(member.email);
+    const memberId = escapeMemberHTML(member.memberId);
+    const mobile = escapeMemberHTML(member.mobile || "—");
+    const roles = escapeMemberHTML(
+      (member.roles || []).join(", ")
+    );
+    const memberStatus = escapeMemberHTML(member.status);
+
+    return `
+      <tr>
+        <td>
+          <strong>${name}</strong><br>
+          <small>${email}</small>
+        </td>
+        <td>${memberId}</td>
+        <td>${roles || "—"}</td>
+        <td>${mobile}</td>
+        <td>
+          <span class="member-status-pill">
+            ${memberStatus}
+          </span>
+        </td>
+        <td>—</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+
+// ADD MEMBER BUTTON
 
 const addMemberButton = $("addMemberButton");
 
 if (addMemberButton) {
-  addMemberButton.addEventListener("click", () => {
-    if (!currentMember?.isSuperAdmin) return;
+  addMemberButton.addEventListener("click", openMemberModal);
+}
 
-    showToast(
-      "Member creation is awaiting backend integration."
-    );
+
+// CLOSE MODAL
+
+$("closeMemberModal")?.addEventListener(
+  "click",
+  closeMemberModal
+);
+
+$("cancelMemberButton")?.addEventListener(
+  "click",
+  closeMemberModal
+);
+
+$("memberModalBackdrop")?.addEventListener(
+  "click",
+  closeMemberModal
+);
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && memberModal && !memberModal.hidden) {
+    closeMemberModal();
+  }
+});
+
+
+// CREATE MEMBER PROFILE
+
+if (memberForm) {
+  memberForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!currentMember?.isSuperAdmin) {
+      showToast("Super Admin access required.");
+      return;
+    }
+
+    const user = auth.currentUser;
+
+    if (!user) {
+      showToast("Please sign in again.");
+      return;
+    }
+
+    const member = {
+      uid: $("newMemberUid").value.trim(),
+      memberId: $("newMemberId").value.trim(),
+      name: $("newMemberName").value.trim(),
+      email: $("newMemberEmail").value.trim().toLowerCase(),
+      mobile: $("newMemberMobile").value.trim(),
+      roles: [$("newMemberRole").value]
+    };
+
+    if (!member.roles[0]) {
+      showToast("Please select a member role.");
+      return;
+    }
+
+    saveMemberButton.disabled = true;
+    saveMemberButton.textContent = "Creating...";
+
+    try {
+      const idToken = await user.getIdToken(true);
+
+      const result = await backendRequest({
+        action: "createMemberProfile",
+        idToken,
+        member
+      });
+
+      showToast(
+        result.message || "Member profile created successfully."
+      );
+
+      memberForm.reset();
+      closeMemberModal();
+
+      await loadMembers();
+
+    } catch (error) {
+      console.error("Member creation failed:", error);
+      showToast(error.message || "Unable to create member.");
+
+    } finally {
+      saveMemberButton.disabled = false;
+      saveMemberButton.textContent = "Create Member Profile";
+    }
   });
 }
+
+
+// MEMBER SEARCH AND FILTER
+
+$("memberSearch")?.addEventListener("input", renderMembers);
+
+$("memberStatusFilter")?.addEventListener(
+  "change",
+  renderMembers
+);
+
+
+// ANNOUNCEMENTS PREVIEW
 
 const newAnnouncementButton = $("newAnnouncementButton");
 
@@ -462,36 +686,6 @@ if (newAnnouncementButton) {
 
     showToast(
       "Announcements service is not connected yet."
-    );
-  });
-}
-
-// ======================================
-// MEMBER SEARCH PREVIEW
-// ======================================
-
-const memberSearch = $("memberSearch");
-
-if (memberSearch) {
-  memberSearch.addEventListener("input", event => {
-    if (!currentMember?.isSuperAdmin) return;
-
-    if (event.target.value.trim()) {
-      showToast(
-        "Member search is awaiting member-service integration."
-      );
-    }
-  });
-}
-
-const memberStatusFilter = $("memberStatusFilter");
-
-if (memberStatusFilter) {
-  memberStatusFilter.addEventListener("change", () => {
-    if (!currentMember?.isSuperAdmin) return;
-
-    showToast(
-      "Status filtering is awaiting member-service integration."
     );
   });
 }
