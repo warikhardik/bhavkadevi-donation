@@ -465,11 +465,19 @@ function escapeMemberHTML(value) {
 }
 
 
+// ======================================
+// OPEN ADD MEMBER MODAL
+// ======================================
+
 function openMemberModal() {
   if (!currentMember?.isSuperAdmin) return;
 
   editingMemberUid = null;
   memberForm.reset();
+
+  $("newMemberUid").disabled = false;
+  $("newMemberId").disabled = false;
+  $("newMemberEmail").disabled = false;
 
   document.querySelector(".member-modal-heading h2").textContent =
     "Add Committee Member";
@@ -480,29 +488,36 @@ function openMemberModal() {
   saveMemberButton.textContent = "Create Member Profile";
 
   memberModal.hidden = false;
-  $("newMemberUid").disabled = false;
   $("newMemberUid").focus();
 }
 
+
+// ======================================
+// OPEN EDIT MEMBER MODAL
+// ======================================
 
 function openEditMemberModal(member) {
   if (!currentMember?.isSuperAdmin || !member) return;
 
   editingMemberUid = member.uid;
+
   memberForm.reset();
 
   $("newMemberUid").value = member.uid;
   $("newMemberUid").disabled = true;
 
-  $("newMemberId").value = member.memberId;
+  $("newMemberId").value = member.memberId || "";
   $("newMemberId").disabled = true;
 
-  $("newMemberName").value = member.name;
-  $("newMemberEmail").value = member.email;
+  $("newMemberName").value = member.name || "";
+
+  $("newMemberEmail").value = member.email || "";
   $("newMemberEmail").disabled = true;
 
   $("newMemberMobile").value = member.mobile || "";
-  $("newMemberRole").value = member.roles?.[0] || "";
+
+  $("newMemberRole").value =
+    member.roles?.[0] || "";
 
   document.querySelector(".member-modal-heading h2").textContent =
     "Edit Committee Member";
@@ -517,6 +532,10 @@ function openEditMemberModal(member) {
 }
 
 
+// ======================================
+// CLOSE MEMBER MODAL
+// ======================================
+
 function closeMemberModal() {
   memberModal.hidden = true;
 
@@ -527,6 +546,10 @@ function closeMemberModal() {
   editingMemberUid = null;
 }
 
+
+// ======================================
+// LOAD MEMBERS
+// ======================================
 
 async function loadMembers() {
   if (!currentMember?.isSuperAdmin) return;
@@ -540,23 +563,36 @@ async function loadMembers() {
 
     const idToken = await user.getIdToken();
 
-    allMembers = await backendRequest({
+    const response = await backendRequest({
       action: "getAllMembers",
       idToken
     });
 
+    allMembers = Array.isArray(response) ? response : [];
+
+    console.log("MEMBER RECORDS:", allMembers);
+
     renderMembers();
 
     const statMembers = $("statMembers");
+
     if (statMembers) {
       statMembers.textContent = allMembers.length;
     }
 
   } catch (error) {
     console.error("Member loading failed:", error);
-    showToast(error.message || "Unable to load members.");
+
+    showToast(
+      error.message || "Unable to load members."
+    );
   }
 }
+
+
+// ======================================
+// RENDER MEMBERS TABLE
+// ======================================
 
 function renderMembers() {
   if (!membersTableBody) return;
@@ -568,6 +604,7 @@ function renderMembers() {
   const status = $("memberStatusFilter")?.value || "all";
 
   const filtered = allMembers.filter(member => {
+
     const matchesSearch = [
       member.name,
       member.memberId,
@@ -578,7 +615,7 @@ function renderMembers() {
 
     const matchesStatus =
       status === "all" ||
-      String(member.status).toLowerCase() === status;
+      String(member.status || "").toLowerCase() === status;
 
     return matchesSearch && matchesStatus;
   });
@@ -595,14 +632,34 @@ function renderMembers() {
   }
 
   membersTableBody.innerHTML = filtered.map(member => {
+
     const name = escapeMemberHTML(member.name);
     const email = escapeMemberHTML(member.email);
     const memberId = escapeMemberHTML(member.memberId);
     const mobile = escapeMemberHTML(member.mobile || "—");
+
     const roles = escapeMemberHTML(
       (member.roles || []).join(", ")
     );
+
     const memberStatus = escapeMemberHTML(member.status);
+
+    // Only the Super Admin profile should have no Edit button.
+    const isSuperAdmin =
+      member.isSuperAdmin === true ||
+      (Array.isArray(member.roles) &&
+        member.roles.includes("Super Admin"));
+
+    const actionHTML = isSuperAdmin
+      ? "—"
+      : `
+        <button
+          type="button"
+          class="secondary-button edit-member-button"
+          data-uid="${escapeMemberHTML(member.uid)}">
+          Edit
+        </button>
+      `;
 
     return `
       <tr>
@@ -610,42 +667,46 @@ function renderMembers() {
           <strong>${name}</strong><br>
           <small>${email}</small>
         </td>
+
         <td>${memberId}</td>
+
         <td>${roles || "—"}</td>
+
         <td>${mobile}</td>
+
         <td>
           <span class="member-status-pill">
             ${memberStatus}
           </span>
         </td>
-        <td>
-  ${
-    member.isSuperAdmin
-      ? "—"
-      : `<button
-          type="button"
-          class="secondary-button edit-member-button"
-          data-uid="${escapeMemberHTML(member.uid)}">
-          Edit
-        </button>`
-  }
-</td>
+
+        <td>${actionHTML}</td>
       </tr>
     `;
+
   }).join("");
 }
 
-// EDIT MEMBER BUTTON
+
+// ======================================
+// EDIT BUTTON CLICK
+// ======================================
 
 if (membersTableBody) {
+
   membersTableBody.addEventListener("click", event => {
-    const button = event.target.closest(".edit-member-button");
+
+    const button = event.target.closest(
+      ".edit-member-button"
+    );
 
     if (!button) return;
 
     const uid = button.dataset.uid;
 
-    const member = allMembers.find(item => item.uid === uid);
+    const member = allMembers.find(
+      item => String(item.uid) === String(uid)
+    );
 
     if (!member) {
       showToast("Member record not found.");
@@ -653,19 +714,29 @@ if (membersTableBody) {
     }
 
     openEditMemberModal(member);
+
   });
+
 }
 
+
+// ======================================
 // ADD MEMBER BUTTON
+// ======================================
 
 const addMemberButton = $("addMemberButton");
 
 if (addMemberButton) {
-  addMemberButton.addEventListener("click", openMemberModal);
+  addMemberButton.addEventListener(
+    "click",
+    openMemberModal
+  );
 }
 
 
-// CLOSE MODAL
+// ======================================
+// CLOSE MODAL BUTTONS
+// ======================================
 
 $("closeMemberModal")?.addEventListener(
   "click",
@@ -683,17 +754,26 @@ $("memberModalBackdrop")?.addEventListener(
 );
 
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && memberModal && !memberModal.hidden) {
+
+  if (
+    event.key === "Escape" &&
+    memberModal &&
+    !memberModal.hidden
+  ) {
     closeMemberModal();
   }
+
 });
+
 
 // ======================================
 // CREATE / UPDATE MEMBER PROFILE
 // ======================================
 
 if (memberForm) {
+
   memberForm.addEventListener("submit", async event => {
+
     event.preventDefault();
 
     if (!currentMember?.isSuperAdmin) {
@@ -716,12 +796,19 @@ if (memberForm) {
       roles: [$("newMemberRole").value]
     };
 
-    if (!isEditing) {
-      member.uid = $("newMemberUid").value.trim();
-      member.memberId = $("newMemberId").value.trim();
-      member.email = $("newMemberEmail").value.trim().toLowerCase();
-    } else {
+    if (isEditing) {
+
       member.uid = editingMemberUid;
+
+    } else {
+
+      member.uid = $("newMemberUid").value.trim();
+
+      member.memberId = $("newMemberId").value.trim();
+
+      member.email = $("newMemberEmail")
+        .value.trim().toLowerCase();
+
     }
 
     if (!member.name) {
@@ -735,18 +822,24 @@ if (memberForm) {
     }
 
     saveMemberButton.disabled = true;
+
     saveMemberButton.textContent =
       isEditing ? "Saving..." : "Creating...";
 
     try {
+
       const idToken = await user.getIdToken(true);
 
       const result = await backendRequest({
+
         action: isEditing
           ? "updateMemberProfile"
           : "createMemberProfile",
+
         idToken,
+
         member
+
       });
 
       showToast(
@@ -757,26 +850,43 @@ if (memberForm) {
       );
 
       closeMemberModal();
+
       memberForm.reset();
 
       await loadMembers();
 
     } catch (error) {
+
       console.error("Member save failed:", error);
-      showToast(error.message || "Unable to save member.");
+
+      showToast(
+        error.message || "Unable to save member."
+      );
 
     } finally {
+
       saveMemberButton.disabled = false;
-      saveMemberButton.textContent = editingMemberUid
-        ? "Save Changes"
-        : "Create Member Profile";
+
+      saveMemberButton.textContent =
+        editingMemberUid
+          ? "Save Changes"
+          : "Create Member Profile";
+
     }
+
   });
+
 }
 
-// MEMBER SEARCH AND FILTER
 
-$("memberSearch")?.addEventListener("input", renderMembers);
+// ======================================
+// MEMBER SEARCH AND FILTER
+// ======================================
+
+$("memberSearch")?.addEventListener(
+  "input",
+  renderMembers
+);
 
 $("memberStatusFilter")?.addEventListener(
   "change",
