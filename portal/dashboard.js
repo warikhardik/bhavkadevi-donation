@@ -574,11 +574,16 @@ async function loadMembers() {
 
     renderMembers();
 
-    const statMembers = $("statMembers");
+const statMembers = $("statMembers");
 
-    if (statMembers) {
-      statMembers.textContent = allMembers.length;
-    }
+if (statMembers) {
+  const actualMembers = allMembers.filter(member =>
+    member.isSuperAdmin !== true &&
+    !member.roles?.includes("Super Admin")
+  );
+
+  statMembers.textContent = actualMembers.length;
+}
 
   } catch (error) {
     console.error("Member loading failed:", error);
