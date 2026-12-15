@@ -447,6 +447,7 @@ logoutButton.addEventListener("click", async (event) => {
 // ======================================
 
 let allMembers = [];
+let editingMemberUid = null;
 
 const memberModal = $("memberModal");
 const memberForm = $("memberForm");
@@ -463,17 +464,69 @@ function escapeMemberHTML(value) {
   })[character]);
 }
 
+
 function openMemberModal() {
   if (!currentMember?.isSuperAdmin) return;
 
+  editingMemberUid = null;
   memberForm.reset();
+
+  document.querySelector(".member-modal-heading h2").textContent =
+    "Add Committee Member";
+
+  document.querySelector(".member-modal-heading p").textContent =
+    "Create a profile for an existing Firebase account.";
+
+  saveMemberButton.textContent = "Create Member Profile";
+
   memberModal.hidden = false;
+  $("newMemberUid").disabled = false;
   $("newMemberUid").focus();
 }
 
+
+function openEditMemberModal(member) {
+  if (!currentMember?.isSuperAdmin || !member) return;
+
+  editingMemberUid = member.uid;
+  memberForm.reset();
+
+  $("newMemberUid").value = member.uid;
+  $("newMemberUid").disabled = true;
+
+  $("newMemberId").value = member.memberId;
+  $("newMemberId").disabled = true;
+
+  $("newMemberName").value = member.name;
+  $("newMemberEmail").value = member.email;
+  $("newMemberEmail").disabled = true;
+
+  $("newMemberMobile").value = member.mobile || "";
+  $("newMemberRole").value = member.roles?.[0] || "";
+
+  document.querySelector(".member-modal-heading h2").textContent =
+    "Edit Committee Member";
+
+  document.querySelector(".member-modal-heading p").textContent =
+    "Update the member's profile details.";
+
+  saveMemberButton.textContent = "Save Changes";
+
+  memberModal.hidden = false;
+  $("newMemberName").focus();
+}
+
+
 function closeMemberModal() {
   memberModal.hidden = true;
+
+  $("newMemberUid").disabled = false;
+  $("newMemberId").disabled = false;
+  $("newMemberEmail").disabled = false;
+
+  editingMemberUid = null;
 }
+
 
 async function loadMembers() {
   if (!currentMember?.isSuperAdmin) return;
@@ -565,12 +618,43 @@ function renderMembers() {
             ${memberStatus}
           </span>
         </td>
-        <td>—</td>
+        <td>
+  ${
+    member.isSuperAdmin
+      ? "—"
+      : `<button
+          type="button"
+          class="secondary-button edit-member-button"
+          data-uid="${escapeMemberHTML(member.uid)}">
+          Edit
+        </button>`
+  }
+</td>
       </tr>
     `;
   }).join("");
 }
 
+// EDIT MEMBER BUTTON
+
+if (membersTableBody) {
+  membersTableBody.addEventListener("click", event => {
+    const button = event.target.closest(".edit-member-button");
+
+    if (!button) return;
+
+    const uid = button.dataset.uid;
+
+    const member = allMembers.find(item => item.uid === uid);
+
+    if (!member) {
+      showToast("Member record not found.");
+      return;
+    }
+
+    openEditMemberModal(member);
+  });
+}
 
 // ADD MEMBER BUTTON
 
@@ -604,8 +688,9 @@ document.addEventListener("keydown", event => {
   }
 });
 
-
-// CREATE MEMBER PROFILE
+// ======================================
+// CREATE / UPDATE MEMBER PROFILE
+// ======================================
 
 if (memberForm) {
   memberForm.addEventListener("submit", async event => {
@@ -623,14 +708,26 @@ if (memberForm) {
       return;
     }
 
+    const isEditing = Boolean(editingMemberUid);
+
     const member = {
-      uid: $("newMemberUid").value.trim(),
-      memberId: $("newMemberId").value.trim(),
       name: $("newMemberName").value.trim(),
-      email: $("newMemberEmail").value.trim().toLowerCase(),
       mobile: $("newMemberMobile").value.trim(),
       roles: [$("newMemberRole").value]
     };
+
+    if (!isEditing) {
+      member.uid = $("newMemberUid").value.trim();
+      member.memberId = $("newMemberId").value.trim();
+      member.email = $("newMemberEmail").value.trim().toLowerCase();
+    } else {
+      member.uid = editingMemberUid;
+    }
+
+    if (!member.name) {
+      showToast("Enter the member name.");
+      return;
+    }
 
     if (!member.roles[0]) {
       showToast("Please select a member role.");
@@ -638,37 +735,44 @@ if (memberForm) {
     }
 
     saveMemberButton.disabled = true;
-    saveMemberButton.textContent = "Creating...";
+    saveMemberButton.textContent =
+      isEditing ? "Saving..." : "Creating...";
 
     try {
       const idToken = await user.getIdToken(true);
 
       const result = await backendRequest({
-        action: "createMemberProfile",
+        action: isEditing
+          ? "updateMemberProfile"
+          : "createMemberProfile",
         idToken,
         member
       });
 
       showToast(
-        result.message || "Member profile created successfully."
+        result.message ||
+        (isEditing
+          ? "Member updated successfully."
+          : "Member profile created successfully.")
       );
 
-      memberForm.reset();
       closeMemberModal();
+      memberForm.reset();
 
       await loadMembers();
 
     } catch (error) {
-      console.error("Member creation failed:", error);
-      showToast(error.message || "Unable to create member.");
+      console.error("Member save failed:", error);
+      showToast(error.message || "Unable to save member.");
 
     } finally {
       saveMemberButton.disabled = false;
-      saveMemberButton.textContent = "Create Member Profile";
+      saveMemberButton.textContent = editingMemberUid
+        ? "Save Changes"
+        : "Create Member Profile";
     }
   });
 }
-
 
 // MEMBER SEARCH AND FILTER
 
