@@ -609,3 +609,11 @@ td { padding: 14px 10px; border-bottom: 1px solid #f0eae3; color: #716760; font-
   cursor: pointer;
   white-space: nowrap;
 }
+
+.edit-member-button {
+  min-width: 65px;
+  padding: 7px 13px;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
