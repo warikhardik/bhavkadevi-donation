@@ -378,6 +378,10 @@ onAuthStateChanged(auth, async user => {
     // Apply the correct dashboard permissions.
     applyRolePermissions(member);
 
+    if (member.isSuperAdmin) {
+  await loadMembers();
+}
+    
     showToast(
       member.isSuperAdmin
         ? "Super Admin authentication successful."
