@@ -410,15 +410,22 @@ onAuthStateChanged(auth, async user => {
 // LOGOUT
 // ======================================
 
-logoutButton.addEventListener("click", async () => {
+logoutButton.addEventListener("click", async (event) => {
+  event.preventDefault();
+  event.stopPropagation();
+
   if (logoutInProgress) return;
 
   logoutInProgress = true;
   logoutButton.disabled = true;
 
+  showToast("Signing out...");
+
   try {
     await signOut(auth);
-    window.location.replace("../committee-login.html");
+
+    // Redirect after Firebase confirms sign-out.
+    window.location.assign("../committee-login.html");
 
   } catch (error) {
     console.error("Logout failed:", error);
@@ -429,6 +436,7 @@ logoutButton.addEventListener("click", async () => {
     showToast("Unable to sign out. Please try again.");
   }
 });
+
 
 // ======================================
 // SUPER ADMIN PREVIEW ACTIONS
