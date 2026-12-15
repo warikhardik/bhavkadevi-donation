@@ -350,6 +350,7 @@ async function verifyPortalSession(user) {
   };
 }
 
+
 // ======================================
 // AUTHENTICATION
 // ======================================
@@ -359,18 +360,22 @@ onAuthStateChanged(auth, async user => {
 
   authenticationInProgress = true;
 
-  if (!user) {
-    window.location.replace("../committee-login.html");
-    return;
-  }
-
   try {
+    // No signed-in user: return to committee login.
+    if (!user) {
+      window.location.replace("../committee-login.html");
+      return;
+    }
+
     showToast("Verifying committee access...");
 
+    // Verify the account and role with the Apps Script backend.
     const member = await verifyPortalSession(user);
 
+    // Keep the verified member in memory.
     currentMember = member;
 
+    // Apply the correct dashboard permissions.
     applyRolePermissions(member);
 
     showToast(
@@ -380,10 +385,13 @@ onAuthStateChanged(auth, async user => {
     );
 
   } catch (error) {
-  console.error("TREASURER SESSION ERROR:", error);
-  showMessage("SESSION ERROR: " + error.message, true);
-}
+    console.error("PORTAL SESSION ERROR:", error);
 
+    showToast(
+      error.message || "Unable to verify committee access."
+    );
+
+    // Sign out only when authentication or authorization fails.
     try {
       await signOut(auth);
     } catch (signOutError) {
@@ -396,6 +404,7 @@ onAuthStateChanged(auth, async user => {
     authenticationInProgress = false;
   }
 });
+
 
 // ======================================
 // LOGOUT
